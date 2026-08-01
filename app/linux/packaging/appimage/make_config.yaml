@@ -1,0 +1,14 @@
+display_name: stc_frontend_flutter
+
+icon: web/icons/Icon-512.png
+
+generic_name: stc_frontend_flutter
+
+categories:
+  - Utility
+
+startup_notify: true
+
+# fastforge auto-detects shared library dependencies; only list extras here
+# if a specific .so isn't picked up automatically.
+include: []
