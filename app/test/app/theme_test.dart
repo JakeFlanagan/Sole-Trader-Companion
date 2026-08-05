@@ -35,25 +35,24 @@ void main() {
     }
   });
 
-  test('Blue and Dracula are dark, Cream is light - matching the old app\'s own preset brightnesses', () {
-    expect(buildThemeFromPalette(bluePalette).brightness, Brightness.dark);
-    expect(buildThemeFromPalette(draculaPalette).brightness, Brightness.dark);
+  test('Dark is dark, Light is light', () {
+    expect(buildThemeFromPalette(darkPalette).brightness, Brightness.dark);
     expect(buildThemeFromPalette(creamPalette).brightness, Brightness.light);
   });
 
   test('AppColors extension exposes the palette\'s full color set, including derived dim/dark shades', () {
-    final theme = buildThemeFromPalette(bluePalette);
+    final theme = buildThemeFromPalette(darkPalette);
     final colors = theme.extension<AppColors>();
     expect(colors, isNotNull);
-    expect(colors!.bg, bluePalette.bg);
-    expect(colors.t3, bluePalette.t3);
-    expect(colors.accent, bluePalette.accent);
-    expect(colors.greenDim, bluePalette.green.withValues(alpha: 0.15));
+    expect(colors!.bg, darkPalette.bg);
+    expect(colors.t3, darkPalette.t3);
+    expect(colors.accent, darkPalette.accent);
+    expect(colors.greenDim, darkPalette.green.withValues(alpha: 0.15));
   });
 
-  test('Blue palette matches the old app\'s exact default hex values', () {
-    expect(bluePalette.bg, const Color(0xFF0A1628));
-    expect(bluePalette.accent, const Color(0xFF34D399));
-    expect(bluePalette.red, const Color(0xFFEF4444));
+  test('Dark palette is sourced from the website\'s dark theme, sharing the Light palette\'s accent', () {
+    expect(darkPalette.bg, const Color(0xFF15100D));
+    expect(darkPalette.accent, creamPalette.accent);
+    expect(darkPalette.red, const Color(0xFFEF4444));
   });
 }

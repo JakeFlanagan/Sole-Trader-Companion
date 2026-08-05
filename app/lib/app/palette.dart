@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-/// Full-palette theme, matching `stc-old-frontend/static/js/theme.js`'s
-/// customizable CSS custom properties (`--bg`/`--bg2`/.../`--accent`/status
-/// colors) field-for-field, so this app's presets are pixel-value
-/// equivalents of that app's "Blue"/"Cream"/"Dracula" theme presets rather
-/// than a fresh, unrelated color scheme.
+/// Full-palette theme. Light matches `stc-old-frontend/static/js/theme.js`'s
+/// "Cream" preset field-for-field; Dark is sourced from the website's own
+/// dark theme (`STC-Website-Next`'s `dark-*` Tailwind tokens) rather than
+/// the old app's "Blue"/"Dracula" presets, so the accent and surface colors
+/// match across frontend and website.
 class AppPalette {
   const AppPalette({
     required this.name,
@@ -53,28 +53,8 @@ class AppPalette {
   Color dim(Color c) => c.withValues(alpha: 0.15);
 }
 
-const bluePalette = AppPalette(
-  name: 'Blue',
-  bg: Color(0xFF0A1628),
-  bg2: Color(0xFF0F1D32),
-  bg3: Color(0xFF152742),
-  bg4: Color(0xFF1C3154),
-  border: Color(0xFF1E3A5F),
-  borderH: Color(0xFF2A5080),
-  t1: Color(0xFFE2E8F0),
-  t2: Color(0xFF8899B3),
-  t3: Color(0xFF506580),
-  accent: Color(0xFF34D399),
-  green: Color(0xFF34D399),
-  amber: Color(0xFFF59E0B),
-  cyan: Color(0xFF22D3EE),
-  red: Color(0xFFEF4444),
-  purple: Color(0xFFA78BFA),
-  brightness: Brightness.dark,
-);
-
 const creamPalette = AppPalette(
-  name: 'Cream',
+  name: 'Light',
   bg: Color(0xFFF5F0E6),
   bg2: Color(0xFFEFE8D8),
   bg3: Color(0xFFE8DDC7),
@@ -93,30 +73,34 @@ const creamPalette = AppPalette(
   brightness: Brightness.light,
 );
 
-const draculaPalette = AppPalette(
-  name: 'Dracula',
-  bg: Color(0xFF282A36),
-  bg2: Color(0xFF242530),
-  bg3: Color(0xFF343746),
-  bg4: Color(0xFF44475A),
-  border: Color(0xFF44475A),
-  borderH: Color(0xFF6272A4),
-  t1: Color(0xFFF8F8F2),
-  t2: Color(0xFFC2C5D6),
-  t3: Color(0xFF6272A4),
-  accent: Color(0xFFBD93F9),
-  green: Color(0xFF50FA7B),
-  amber: Color(0xFFFFB86C),
-  cyan: Color(0xFF8BE9FD),
-  red: Color(0xFFFF5555),
-  purple: Color(0xFFBD93F9),
+/// Bg/surface/text tiers sourced from the website's `dark-body`/`dark-header`/
+/// `dark-text`/`dark-muted` tokens; `bg3`/`bg4`/`border`/`borderH`/`t3` are
+/// derived (lightened steps off `bg2`, blended toward `t2`) since the
+/// website only needs four dark tones and this app needs more surface
+/// granularity. `accent` matches [creamPalette]'s so light and dark agree.
+const darkPalette = AppPalette(
+  name: 'Dark',
+  bg: Color(0xFF15100D),
+  bg2: Color(0xFF1C1512),
+  bg3: Color(0xFF2A2320),
+  bg4: Color(0xFF3C3633),
+  border: Color(0xFF433A33),
+  borderH: Color(0xFF625850),
+  t1: Color(0xFFF2E3D0),
+  t2: Color(0xFFB8A996),
+  t3: Color(0xFF6F6458),
+  accent: Color(0xFFB8621B),
+  green: Color(0xFF34D399),
+  amber: Color(0xFFF59E0B),
+  cyan: Color(0xFF22D3EE),
+  red: Color(0xFFEF4444),
+  purple: Color(0xFFA78BFA),
   brightness: Brightness.dark,
 );
 
 const appPalettes = <String, AppPalette>{
-  'blue': bluePalette,
-  'cream': creamPalette,
-  'dracula': draculaPalette,
+  'light': creamPalette,
+  'dark': darkPalette,
 };
 
-const defaultPaletteKey = 'blue';
+const defaultPaletteKey = 'light';

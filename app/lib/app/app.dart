@@ -13,11 +13,11 @@ class StcApp extends ConsumerWidget {
     final palette = ref.watch(themePaletteProvider);
     return MaterialApp.router(
       title: 'STC',
-      // One explicit palette (not a light/dark pair) - the old app's
-      // presets each fix their own brightness (Blue/Dracula dark, Cream
-      // light), chosen deliberately via the Settings picker rather than
-      // following the OS's light/dark toggle. themeMode pinned to `system`
-      // would otherwise silently swap away from the user's pick.
+      // One explicit palette (not a light/dark pair) - each preset fixes
+      // its own brightness (Dark, Light), chosen deliberately via the
+      // Settings picker rather than following the OS's light/dark toggle.
+      // themeMode pinned to `system` would otherwise silently swap away
+      // from the user's pick.
       theme: buildThemeFromPalette(palette),
       themeMode: ThemeMode.light,
       routerConfig: buildRouter(ref),

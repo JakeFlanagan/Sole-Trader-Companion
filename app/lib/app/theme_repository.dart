@@ -15,5 +15,5 @@ final themePaletteKeyProvider = StateProvider<String>((ref) => defaultPaletteKey
 
 final themePaletteProvider = Provider<AppPalette>((ref) {
   final key = ref.watch(themePaletteKeyProvider);
-  return appPalettes[key] ?? bluePalette;
+  return appPalettes[key] ?? appPalettes[defaultPaletteKey]!;
 });

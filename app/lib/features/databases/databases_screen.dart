@@ -1,6 +1,7 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,6 +11,7 @@ import '../../app/widgets/panel_card.dart';
 import '../../app/widgets/responsive.dart';
 import '../../data/remote/api_exception.dart';
 import '../../data/repositories/databases_repository.dart';
+import '../../util/native_file_writer.dart' as native_file_writer;
 
 /// Mirrors `fSize` in `stc-old-frontend/static/js/format.js`.
 String _formatSize(int bytes) {
@@ -166,13 +168,26 @@ class DatabasesScreen extends ConsumerWidget {
     }
 
     final active = ref.read(databasesRepositoryProvider).value?.active;
+    final fileName = '${active ?? 'database'}.db.enc';
+    // On web, passing `bytes` makes file_picker trigger the browser
+    // download directly - it returns no writable path there. On native
+    // platforms it just opens the save dialog and we write the file
+    // ourselves below.
     final path = await FilePicker.saveFile(
       dialogTitle: 'Save database export',
-      fileName: '${active ?? 'database'}.db.enc',
+      fileName: fileName,
       type: FileType.any,
+      bytes: Uint8List.fromList(bytes),
     );
+    if (!context.mounted) return;
+    if (kIsWeb) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Exported $fileName')));
+      return;
+    }
     if (path == null) return;
-    await File(path).writeAsBytes(bytes);
+    await native_file_writer.writeBytesToPath(path, bytes);
     if (!context.mounted) return;
     ScaffoldMessenger.of(
       context,

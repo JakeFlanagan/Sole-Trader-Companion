@@ -96,7 +96,7 @@ class AppColors extends ThemeExtension<AppColors> {
 /// buttons, badge pills, segmented pipeline bars) rather than default
 /// Material 3 styling.
 AppColors appColorsOf(BuildContext context) {
-  return Theme.of(context).extension<AppColors>() ?? AppColors.fromPalette(bluePalette);
+  return Theme.of(context).extension<AppColors>() ?? AppColors.fromPalette(creamPalette);
 }
 
 ThemeData buildThemeFromPalette(AppPalette palette) {
