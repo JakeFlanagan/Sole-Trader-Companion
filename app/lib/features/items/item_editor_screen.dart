@@ -1081,16 +1081,18 @@ class _ItemEditorScreenState extends ConsumerState<ItemEditorScreen> {
 
   Widget _saleHistorySection(String currencySymbol) {
     final rows = _saleHistory;
-    if (rows == null)
+    if (rows == null) {
       return const Padding(
         padding: EdgeInsets.only(top: 8),
         child: Text('Loading...'),
       );
-    if (rows.isEmpty)
+    }
+    if (rows.isEmpty) {
       return const Padding(
         padding: EdgeInsets.only(top: 8),
         child: Text('No past sales recorded yet.'),
       );
+    }
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Column(

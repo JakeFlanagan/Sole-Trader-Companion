@@ -11,7 +11,7 @@ import 'package:path_provider/path_provider.dart';
 /// there, unlike the private per-app sandbox it is on iOS/Android/macOS) -
 /// so stc*.sqlite files were showing up directly in the user's Documents.
 /// getApplicationSupportDirectory is the private, app-only location
-/// (~/.local/share/<app> on Linux) every platform actually intends for this
+/// (`~/.local/share/<app>` on Linux) every platform actually intends for this
 /// kind of data.
 Future<String> resolveDatabasePath(String accountKey) async {
   final supportDir = await getApplicationSupportDirectory();

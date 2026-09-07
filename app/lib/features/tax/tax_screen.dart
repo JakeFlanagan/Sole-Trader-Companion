@@ -190,8 +190,9 @@ class _TaxScreenState extends ConsumerState<TaxScreen> {
                                           .where(
                                             (it) => it.serverId == i['id'],
                                           );
-                                  if (matches.isNotEmpty)
+                                  if (matches.isNotEmpty) {
                                     _fixUnaccounted(matches.first.localId);
+                                  }
                                 },
                                 child: const Text('Set date'),
                               ),
@@ -251,8 +252,9 @@ class _TaxScreenState extends ConsumerState<TaxScreen> {
                         final byMonth = <String, double>{};
                         for (final i in report.items) {
                           final paidDate = i['paid_date'] as String?;
-                          if (paidDate == null || paidDate.length < 7)
+                          if (paidDate == null || paidDate.length < 7) {
                             continue;
+                          }
                           final month = paidDate.substring(0, 7);
                           byMonth[month] =
                               (byMonth[month] ?? 0) +
