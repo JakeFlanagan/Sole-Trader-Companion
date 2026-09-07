@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  flutter:
+    name: Analyze + test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Pinned to the same version the Dockerfile builds with. On
+      # channel/stable the toolchain moves underneath the app and the
+      # first sign of it is a failure that did not exist yesterday.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.8
+          channel: stable
+      - run: flutter pub get
+      # --fatal-infos, not just errors: analysis_options.yaml is what
+      # decides which lints matter, so anything it reports should fail the
+      # build rather than accumulate.
+      - run: flutter analyze --fatal-infos
+      - run: flutter test
+
+  docker:
+    name: Build + publish web image
+    needs: [flutter]
+    # push only. A PR from a fork has no registry access, and there is no
+    # reason to publish an image off an unmerged branch anyway.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # Promoted to env because the `secrets` context is not reliably
+      # available in a step-level `if`. Checking env is the documented
+      # way to make a step conditional on a secret being set.
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Optional second registry. GHCR packages are private by default,
+      # so a host pulling from it needs credentials; Docker Hub public
+      # repos do not, which is why the backend publishes to both. Set
+      # DOCKERHUB_USERNAME and DOCKERHUB_TOKEN in this repo's Actions
+      # secrets to turn this on - without them the step is skipped and
+      # only the GHCR tags are pushed.
+      - name: Log in to Docker Hub
+        id: dockerhub
+        if: ${{ env.DOCKERHUB_USERNAME != '' }}
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Derive image tags/labels
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: |
+            ghcr.io/${{ github.repository }}
+            ${{ steps.dockerhub.outcome == 'success' && format('docker.io/{0}/{1}', env.DOCKERHUB_USERNAME, github.event.repository.name) || '' }}
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=sha
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          # Which API the built app talks to by default. Compiled in, not
+          # read at runtime - see the Dockerfile's ARG.
+          build-args: |
+            API_BASE_URL=https://db.sole-traders.uk/api/v1
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
