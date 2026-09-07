@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # Pinned to the same version the Dockerfile builds with. On
+      # Pinned to the same version the Dockerfile installs. On
       # channel/stable the toolchain moves underneath the app and the
       # first sign of it is a failure that did not exist yesterday.
       - uses: subosito/flutter-action@v2
