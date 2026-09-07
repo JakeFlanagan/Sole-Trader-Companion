@@ -11,7 +11,7 @@ import '../remote/templates_api.dart';
 import '../sync/sync_engine.dart';
 import '../sync/sync_gate.dart';
 import '../sync/templates_sync.dart';
-import 'databases_repository.dart';
+import '../remote/selected_database.dart';
 import 'items_repository.dart' show appDatabaseProvider;
 
 extension LocalTemplateToDomain on LocalTemplate {
@@ -97,7 +97,7 @@ class TemplatesRepository {
 final templatesApiProvider = Provider<TemplatesApi>((ref) => DioTemplatesApi(ref.watch(apiClientProvider)));
 
 final templatesRepositoryProvider = Provider<TemplatesRepository>((ref) {
-  final activeDatabase = ref.watch(databasesRepositoryProvider).value?.active ?? '';
+  final activeDatabase = ref.watch(effectiveDatabaseProvider);
   return TemplatesRepository(
     db: ref.read(appDatabaseProvider),
     engine: SyncEngine(

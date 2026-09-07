@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../remote/api_client.dart';
 import '../remote/databases_api.dart';
+import '../remote/selected_database.dart';
 
 class DatabasesState {
   const DatabasesState({
@@ -36,15 +37,31 @@ class DatabasesRepository extends AsyncNotifier<DatabasesState> {
     state = await AsyncValue.guard(_fetch);
   }
 
+  /// Creates a database. The backend makes a newly created database
+  /// active, so this tab follows it - otherwise the tab would still be
+  /// sending the old name in its header and appear not to have moved.
   Future<void> create({required String name}) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       await _api.create(name: name);
+      ref.read(selectedDatabaseProvider.notifier).state = name;
       return _fetch();
     });
   }
 
+  /// Switches this tab to `name`, and tells the server about it too.
+  ///
+  /// Both halves matter and they do different jobs. Setting
+  /// [selectedDatabaseProvider] is what changes THIS tab: every subsequent
+  /// request carries the header, and local rows are scoped to match. The
+  /// server call updates `.active_db`, which is now only a default - what
+  /// a NEW tab, or one that has not chosen, starts on.
+  ///
+  /// Set locally first. If the server call fails, the tab has still moved
+  /// where the user asked, and the header means every request from it goes
+  /// to the right database regardless of what `.active_db` says.
   Future<void> switchTo({required String name}) async {
+    ref.read(selectedDatabaseProvider.notifier).state = name;
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       await _api.switchTo(name: name);
@@ -52,10 +69,17 @@ class DatabasesRepository extends AsyncNotifier<DatabasesState> {
     });
   }
 
+  /// Deletes a database. If this tab happened to be pointing at it, drop
+  /// the selection so the tab falls back to the server's active one -
+  /// leaving it set would make every request from this tab a 404 against
+  /// a database that no longer exists.
   Future<void> delete({required String name}) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       await _api.delete(name: name);
+      if (ref.read(selectedDatabaseProvider) == name) {
+        ref.read(selectedDatabaseProvider.notifier).state = null;
+      }
       return _fetch();
     });
   }
@@ -102,6 +126,9 @@ class DatabasesRepository extends AsyncNotifier<DatabasesState> {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       await _api.importDatabase(bytes: bytes, filename: filename, name: name, password: password);
+      // Import creates the database AND makes it active server-side, so
+      // this tab follows it for the same reason create() does.
+      ref.read(selectedDatabaseProvider.notifier).state = name;
       return _fetch();
     });
   }

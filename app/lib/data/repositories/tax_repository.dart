@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/tax_report.dart';
 import '../remote/api_client.dart';
 import '../remote/tax_api.dart';
-import 'databases_repository.dart';
+import '../remote/selected_database.dart';
 import 'items_repository.dart' show appDatabaseProvider;
 
 class TaxRange {
@@ -32,7 +32,7 @@ class TaxRepository extends AsyncNotifier<TaxReport> {
     // See DashboardRepository._fetch()'s comment - awaiting (not just
     // reading) the active database avoids racing this build() against
     // databasesRepositoryProvider's own still-in-flight fetch.
-    final databaseName = (await ref.watch(databasesRepositoryProvider.future)).active ?? '';
+    final databaseName = await effectiveDatabaseName(ref);
     try {
       final json = await ref.read(taxApiProvider).getReport(from: range.from, to: range.to);
       final now = DateTime.now();

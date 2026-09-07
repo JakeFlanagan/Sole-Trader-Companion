@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/dashboard_stats.dart';
 import '../remote/api_client.dart';
 import '../remote/stats_api.dart';
-import 'databases_repository.dart';
+import '../remote/selected_database.dart';
 import 'items_repository.dart' show appDatabaseProvider;
 
 const _cacheKey = 'stats';
@@ -28,7 +28,7 @@ class DashboardRepository extends AsyncNotifier<DashboardStats> {
     // `.value` here would race build()'s very first run against
     // databasesRepositoryProvider's own still-in-flight fetch, silently
     // caching/reading under databaseName '' instead of the real one.
-    final databaseName = (await ref.watch(databasesRepositoryProvider.future)).active ?? '';
+    final databaseName = await effectiveDatabaseName(ref);
     try {
       final json = await ref.read(statsApiProvider).getStats();
       final now = DateTime.now();

@@ -7,6 +7,7 @@ import '../sync/sync_gate.dart';
 import 'api_config.dart';
 import 'api_exception.dart';
 import 'auth_api.dart';
+import 'selected_database.dart';
 
 /// Attaches the current access token to every request, and on a 401,
 /// refreshes it (single-flight - concurrent 401s share one refresh call,
@@ -86,8 +87,35 @@ class AuthInterceptor extends Interceptor {
   }
 }
 
+/// Tells the server which database this tab means, on every request.
+///
+/// Reads [selectedDatabaseProvider] at request time rather than capturing
+/// it, so switching database takes effect on the very next call without
+/// rebuilding the Dio client.
+///
+/// Sends nothing at all when the tab has not chosen one. That is not an
+/// oversight: no header means the server falls back to the account's
+/// `.active_db`, which is exactly how this app behaved before the header
+/// existed. It makes the header purely additive - the worst case is the
+/// old behaviour rather than a broken one.
+class DatabaseHeaderInterceptor extends Interceptor {
+  DatabaseHeaderInterceptor(this.read);
+
+  final String? Function() read;
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    final name = read();
+    if (name != null && name.isNotEmpty) {
+      options.headers[databaseHeader] = name;
+    }
+    handler.next(options);
+  }
+}
+
 final apiClientProvider = Provider<Dio>((ref) {
   final dio = Dio(BaseOptions(baseUrl: ref.watch(baseUrlProvider)));
+  dio.interceptors.add(DatabaseHeaderInterceptor(() => ref.read(selectedDatabaseProvider)));
   dio.interceptors.add(
     AuthInterceptor(
       dio: dio,

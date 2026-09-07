@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../domain/platform_stat.dart';
 import '../remote/api_client.dart';
 import '../remote/platforms_api.dart';
-import 'databases_repository.dart';
+import '../remote/selected_database.dart';
 import 'items_repository.dart' show appDatabaseProvider;
 
 const _cacheKey = 'platforms';
@@ -29,7 +29,7 @@ class PlatformsRepository extends AsyncNotifier<PlatformsSnapshot> {
     // See DashboardRepository._fetch()'s comment - awaiting (not just
     // reading) the active database avoids racing this build() against
     // databasesRepositoryProvider's own still-in-flight fetch.
-    final databaseName = (await ref.watch(databasesRepositoryProvider.future)).active ?? '';
+    final databaseName = await effectiveDatabaseName(ref);
     try {
       final json = await ref.read(platformsApiProvider).list();
       final now = DateTime.now();

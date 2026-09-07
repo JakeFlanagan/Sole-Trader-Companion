@@ -12,6 +12,7 @@ import '../sync/settings_sync.dart';
 import '../sync/sync_engine.dart';
 import '../sync/sync_gate.dart';
 import 'databases_repository.dart';
+import '../remote/selected_database.dart';
 import 'items_repository.dart' show appDatabaseProvider;
 
 final settingsApiProvider = Provider<SettingsApi>((ref) => DioSettingsApi(ref.watch(apiClientProvider)));
@@ -38,7 +39,7 @@ class SettingsRepository extends AsyncNotifier<AppSettings> {
     // `.value` here would race build()'s very first run against
     // databasesRepositoryProvider's own still-in-flight fetch, silently
     // reading/writing under databaseName '' instead of the real one.
-    final databaseName = (await ref.watch(databasesRepositoryProvider.future)).active ?? '';
+    final databaseName = await effectiveDatabaseName(ref);
     final local = await _db.settingsLocalDao.getForDatabase(databaseName);
     if (local != null) {
       // Show the cached snapshot immediately, then refresh from the server
@@ -85,7 +86,7 @@ class SettingsRepository extends AsyncNotifier<AppSettings> {
   Future<void> save(Map<String, dynamic> changes) async {
     final current = state.value;
     if (current == null) return;
-    final databaseName = (await ref.read(databasesRepositoryProvider.future)).active ?? '';
+    final databaseName = await effectiveDatabaseName(ref);
     final merged = current.copyWithRaw(changes);
     await _db.settingsLocalDao.upsert(LocalSettingsCompanion(
       databaseName: Value(databaseName),

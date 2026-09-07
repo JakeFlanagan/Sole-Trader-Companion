@@ -12,7 +12,7 @@ import '../sync/sync_engine.dart';
 import '../sync/sync_gate.dart';
 import '../../domain/item.dart';
 import 'auth_repository.dart';
-import 'databases_repository.dart';
+import '../remote/selected_database.dart';
 
 extension LocalItemToDomain on LocalItem {
   Item toItem() => itemFromLocalRow(this);
@@ -254,7 +254,7 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
 final itemsApiProvider = Provider<ItemsApi>((ref) => DioItemsApi(ref.watch(apiClientProvider)));
 
 final itemsRepositoryProvider = Provider<ItemsRepository>((ref) {
-  final activeDatabase = ref.watch(databasesRepositoryProvider).value?.active ?? '';
+  final activeDatabase = ref.watch(effectiveDatabaseProvider);
   return ItemsRepository(
     db: ref.read(appDatabaseProvider),
     engine: SyncEngine(

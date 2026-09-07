@@ -11,7 +11,7 @@ import '../remote/expenses_api.dart';
 import '../sync/expenses_sync.dart';
 import '../sync/sync_engine.dart';
 import '../sync/sync_gate.dart';
-import 'databases_repository.dart';
+import '../remote/selected_database.dart';
 import 'items_repository.dart' show appDatabaseProvider;
 
 extension LocalExpenseToDomain on LocalExpense {
@@ -101,7 +101,7 @@ class ExpensesRepository {
 final expensesApiProvider = Provider<ExpensesApi>((ref) => DioExpensesApi(ref.watch(apiClientProvider)));
 
 final expensesRepositoryProvider = Provider<ExpensesRepository>((ref) {
-  final activeDatabase = ref.watch(databasesRepositoryProvider).value?.active ?? '';
+  final activeDatabase = ref.watch(effectiveDatabaseProvider);
   return ExpensesRepository(
     db: ref.read(appDatabaseProvider),
     engine: SyncEngine(

@@ -13,6 +13,7 @@ import '../../data/repositories/items_repository.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../domain/item.dart';
 import '../../domain/pipeline.dart';
+import '../../data/remote/selected_database.dart';
 
 class ItemEditorScreen extends ConsumerStatefulWidget {
   const ItemEditorScreen({super.key, required this.localId});
@@ -245,7 +246,7 @@ class _ItemEditorScreenState extends ConsumerState<ItemEditorScreen> {
   Future<void> _save() async {
     final repo = ref.read(itemsRepositoryProvider);
     final activeDatabase =
-        ref.read(databasesRepositoryProvider).value?.active ?? '';
+        ref.read(effectiveDatabaseProvider);
 
     if (_nameController.text.trim().isEmpty) {
       ScaffoldMessenger.of(
