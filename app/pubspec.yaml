@@ -69,6 +69,26 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  # Roboto bundled deliberately, not for looks. Flutter's default under
+  # CanvasKit is Roboto, and when it is not bundled the engine downloads it
+  # from fonts.gstatic.com on page load - so every user's browser called
+  # Google before this was here. Found by putting the CSP in report-only
+  # and reading the connect-src violations.
+  #
+  # Cut as static instances from the upstream variable font (wght pinned,
+  # wdth=100) rather than shipping the variable font, because Material asks
+  # for discrete FontWeights and variable-axis mapping is inconsistent on
+  # CanvasKit. Licence in fonts/OFL.txt.
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: fonts/Roboto-Regular.ttf
+          weight: 400
+        - asset: fonts/Roboto-Medium.ttf
+          weight: 500
+        - asset: fonts/Roboto-Bold.ttf
+          weight: 700
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg
