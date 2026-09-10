@@ -32,6 +32,19 @@ class _AuthRefreshNotifier extends ChangeNotifier {
   }
 }
 
+/// Wraps a screen so the browser tab, and the OS window switcher on
+/// desktop, read "STC Admin - Users" rather than one fixed name for every
+/// page. [Title] is what actually sets `document.title` on web.
+Widget _titled(String name, Widget child) {
+  return Title(
+    title: 'STC Admin - $name',
+    // Only used by Android's task switcher; the app's accent, so it is at
+    // least the right colour if it ever shows up there.
+    color: const Color(0xFFB8621B),
+    child: child,
+  );
+}
+
 GoRouter buildRouter(WidgetRef ref) {
   final refreshNotifier = _AuthRefreshNotifier(ref);
 
@@ -51,12 +64,12 @@ GoRouter buildRouter(WidgetRef ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const OverviewScreen()),
-      GoRoute(path: '/users', builder: (context, state) => const UsersScreen()),
-      GoRoute(path: '/lockouts', builder: (context, state) => const LockoutsScreen()),
-      GoRoute(path: '/storage', builder: (context, state) => const StorageScreen()),
-      GoRoute(path: '/system', builder: (context, state) => const SystemScreen()),
-      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(path: '/', builder: (context, state) => _titled('Overview', const OverviewScreen())),
+      GoRoute(path: '/users', builder: (context, state) => _titled('Users', const UsersScreen())),
+      GoRoute(path: '/lockouts', builder: (context, state) => _titled('Lockouts', const LockoutsScreen())),
+      GoRoute(path: '/storage', builder: (context, state) => _titled('Storage', const StorageScreen())),
+      GoRoute(path: '/system', builder: (context, state) => _titled('System', const SystemScreen())),
+      GoRoute(path: '/login', builder: (context, state) => _titled('Sign in', const LoginScreen())),
     ],
   );
 }
