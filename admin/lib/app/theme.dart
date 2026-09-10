@@ -123,6 +123,11 @@ ThemeData buildThemeFromPalette(AppPalette palette) {
     useMaterial3: true,
     brightness: palette.brightness,
     colorScheme: colorScheme,
+    // Named explicitly so the engine uses the copy bundled in pubspec.yaml.
+    // Left unset, CanvasKit resolves its default Roboto by downloading it
+    // from fonts.gstatic.com on every page load, which put a Google request
+    // in front of every user. See the fonts: block in pubspec.yaml.
+    fontFamily: 'Roboto',
     scaffoldBackgroundColor: palette.bg,
     visualDensity: VisualDensity.compact,
     extensions: [AppColors.fromPalette(palette)],
