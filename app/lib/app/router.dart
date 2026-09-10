@@ -27,7 +27,21 @@ import '../features/platforms/platforms_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/tax/tax_screen.dart';
 
-const _authRoutes = ['/login', '/register', '/password-reset/request', '/password-reset/confirm'];
+/// Routes reachable WITHOUT a session. Landing on anything else while
+/// unauthenticated redirects to /login.
+const _publicRoutes = ['/login', '/register', '/password-reset/request', '/password-reset/confirm'];
+
+/// Routes an authenticated user is bounced away from, because they only
+/// make sense signed out.
+///
+/// /password-reset/confirm is deliberately NOT in here, though it is in
+/// [_publicRoutes]. It carries a one-time token from an email, so it has
+/// to render whatever session the browser happens to be holding: the link
+/// is very often opened in a browser already signed in as somebody else,
+/// which is precisely the case where you need it. Treating it as
+/// signed-out-only sent the user silently to the dashboard instead, with
+/// no clue the link had been ignored rather than consumed.
+const _signedOutOnlyRoutes = ['/login', '/register', '/password-reset/request'];
 
 /// Bridges a Riverpod [AsyncNotifierProvider] to go_router's
 /// [Listenable]-based `refreshListenable` - go_router re-evaluates
@@ -90,10 +104,11 @@ GoRouter buildRouter(WidgetRef ref) {
       if (authState.isLoading && !authState.hasValue) return null;
 
       final isAuthenticated = authState.value is AuthStateAuthenticated;
-      final onAuthRoute = _authRoutes.contains(state.matchedLocation);
+      final onPublicRoute = _publicRoutes.contains(state.matchedLocation);
+      final onSignedOutOnlyRoute = _signedOutOnlyRoutes.contains(state.matchedLocation);
 
-      if (!isAuthenticated && !onAuthRoute) return '/login';
-      if (isAuthenticated && onAuthRoute) return '/';
+      if (!isAuthenticated && !onPublicRoute) return '/login';
+      if (isAuthenticated && onSignedOutOnlyRoute) return '/';
       return null;
     },
     routes: [

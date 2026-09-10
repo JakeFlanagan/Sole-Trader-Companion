@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:stc_frontend_flutter/app/router.dart';
 import 'package:stc_frontend_flutter/data/local/db/app_database.dart';
@@ -66,6 +67,46 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('dashboard-refresh-button')), findsOneWidget);
+  });
+
+  testWidgets('an authenticated user opening a reset link sees the reset screen, not the Dashboard', (tester) async {
+    // A reset link is opened in whatever browser the user has to hand, and
+    // that browser is very often already signed in - to a different account
+    // than the one being reset. Bouncing to / there loses the token with no
+    // visible failure, which is how this was found: an admin reset link
+    // opened in a session belonging to another user just showed a dashboard.
+    final api = FakeAuthApi();
+    final storage = FakeTokenStorage();
+    await storage.saveTokens(accessToken: 'a', refreshToken: 'r');
+    final db = AppDatabase(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
+    addTearDown(db.close);
+
+    // Built once and reused: the Consumer rebuilds on every auth transition,
+    // and a fresh GoRouter each time would reset navigation mid-test.
+    GoRouter? router;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authApiProvider.overrideWithValue(api),
+          tokenStorageProvider.overrideWithValue(storage),
+          appDatabaseProvider.overrideWithValue(db),
+        ],
+        child: Consumer(
+          builder: (context, ref, _) {
+            router ??= buildRouter(ref);
+            return MaterialApp.router(routerConfig: router!);
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('dashboard-refresh-button')), findsOneWidget);
+
+    router!.go('/password-reset/confirm?token=a-token-from-an-email');
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('reset-confirm-password-field')), findsOneWidget);
+    expect(find.byKey(const Key('dashboard-refresh-button')), findsNothing);
   });
 
   testWidgets('logging in from /login navigates to Dashboard', (tester) async {
