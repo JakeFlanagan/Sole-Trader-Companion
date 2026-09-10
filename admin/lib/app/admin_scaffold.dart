@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -53,6 +54,20 @@ class AdminScaffold extends StatelessWidget {
     final appBar = AppBar(
       title: Row(
         children: [
+          // The same SVG behind this console's favicon and installed-app
+          // icon, so the thing in the tab strip and the thing in the app
+          // bar cannot drift apart. Painted in the accent rather than left
+          // as currentColor, because an AppBar's foreground is the plain
+          // text colour and the mark is meant to carry the accent.
+          SvgPicture.asset(
+            'assets/brand/stc-mark.svg',
+            height: 26,
+            colorFilter: ColorFilter.mode(colors.accent, BlendMode.srcIn),
+            // The wordmark beside it already says STC; announcing it twice
+            // helps nobody.
+            excludeFromSemantics: true,
+          ),
+          const SizedBox(width: 9),
           Text(
             'STC',
             style: TextStyle(fontWeight: FontWeight.w800, fontSize: 20, letterSpacing: 1.5, color: colors.accent),
