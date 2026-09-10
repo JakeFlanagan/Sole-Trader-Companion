@@ -8,6 +8,7 @@ import 'package:stc_frontend_flutter/app/router.dart';
 import 'package:stc_frontend_flutter/data/local/db/app_database.dart';
 import 'package:stc_frontend_flutter/data/remote/api_exception.dart';
 import 'package:stc_frontend_flutter/data/remote/databases_api.dart';
+import 'package:stc_frontend_flutter/data/remote/tab_scoped_storage.dart';
 import 'package:stc_frontend_flutter/data/repositories/auth_repository.dart';
 import 'package:stc_frontend_flutter/data/repositories/databases_repository.dart';
 import 'package:stc_frontend_flutter/data/repositories/items_repository.dart' show appDatabaseProvider;
@@ -17,6 +18,20 @@ import '../../app/app_drawer_test.dart' show scrollDrawerUntilVisible, useTallTe
 import '../../data/repositories/auth_repository_test.dart' show FakeAuthApi, FakeTokenStorage;
 import '../../data/repositories/databases_repository_test.dart' show FakeDatabasesApi;
 
+/// A tab that already has a database selected, as one restored from
+/// sessionStorage after a reload would.
+class _TabOn implements TabScopedStorage {
+  const _TabOn(this.name);
+
+  final String name;
+
+  @override
+  String? read(String key) => name;
+
+  @override
+  void write(String key, String? value) {}
+}
+
 AppDatabase _memoryDb() => AppDatabase(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
 
 // DatabasesScreen's Scaffold always builds its `drawer: const AppDrawer()`
@@ -25,11 +40,12 @@ AppDatabase _memoryDb() => AppDatabase(DatabaseConnection(NativeDatabase.memory(
 // appDatabaseProvider override same as every other screen-level widget test
 // in this app, or it reaches for path_provider (no platform-channel
 // implementation in the widget-test environment) and never settles.
-Widget wrap(Widget child, {required FakeDatabasesApi api, required AppDatabase db}) {
+Widget wrap(Widget child, {required FakeDatabasesApi api, required AppDatabase db, TabScopedStorage? tabStorage}) {
   return ProviderScope(
     overrides: [
       databasesApiProvider.overrideWithValue(api),
       appDatabaseProvider.overrideWithValue(db),
+      if (tabStorage != null) tabScopedStorageProvider.overrideWithValue(tabStorage),
     ],
     child: MaterialApp(home: child),
   );
@@ -45,6 +61,34 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No databases yet. Create one to get started.'), findsOneWidget);
+  });
+
+  testWidgets('ticks the database THIS tab is on, not the one another tab made active', (tester) async {
+    // Same bug as the drawer header. data.active is the server's per-user
+    // marker, shared by every tab the account has open, so a tab that had
+    // made its own choice ticked whichever database some other tab
+    // switched to last. Tapping it would then have been a no-op, because
+    // the row for the database you were actually on was the tappable one.
+    final api = FakeDatabasesApi()
+      ..nextList = const DatabasesListResult(databases: ['personal', 'test'], active: 'test');
+    final db = _memoryDb();
+    addTearDown(db.close);
+
+    await tester.pumpWidget(wrap(
+      const DatabasesScreen(),
+      api: api,
+      db: db,
+      tabStorage: const _TabOn('personal'),
+    ));
+    await tester.pumpAndSettle();
+
+    final tick = find.byKey(const Key('databases-active-indicator'));
+    expect(tick, findsOneWidget);
+    expect(
+      find.ancestor(of: tick, matching: find.byKey(const Key('databases-item-personal'))),
+      findsOneWidget,
+      reason: "the tick belongs on this tab's database, not the account default",
+    );
   });
 
   testWidgets('lists databases and marks the active one', (tester) async {

@@ -10,6 +10,7 @@ import '../../app/widgets/divided_list.dart';
 import '../../app/widgets/panel_card.dart';
 import '../../app/widgets/responsive.dart';
 import '../../data/remote/api_exception.dart';
+import '../../data/remote/selected_database.dart';
 import '../../data/repositories/databases_repository.dart';
 import '../../util/native_file_writer.dart' as native_file_writer;
 
@@ -167,8 +168,12 @@ class DatabasesScreen extends ConsumerWidget {
       return;
     }
 
-    final active = ref.read(databasesRepositoryProvider).value?.active;
-    final fileName = '${active ?? 'database'}.db.enc';
+    // The export request carries this tab's database header, so the file
+    // must be named after that, not after the server's active marker -
+    // otherwise a tab that has switched writes out one database under
+    // another's name, which is a nasty thing to discover at restore time.
+    final exported = ref.read(effectiveDatabaseProvider);
+    final fileName = '${exported.isEmpty ? 'database' : exported}.db.enc';
     // On web, passing `bytes` makes file_picker trigger the browser
     // download directly - it returns no writable path there. On native
     // platforms it just opens the save dialog and we write the file
@@ -249,6 +254,14 @@ class DatabasesScreen extends ConsumerWidget {
 
     final state = ref.watch(databasesRepositoryProvider);
     final data = state.value;
+    // Which database THIS tab is on. Deliberately not data.active, which
+    // is the server's per-user marker and is shared by every tab the
+    // account has open: a tab that has made its own choice would otherwise
+    // tick whichever database some other tab switched to last, while every
+    // screen under it read a different one. data.active still has a job -
+    // it is what a NEW tab starts on - but it is not what this screen is
+    // reporting.
+    final currentDatabase = ref.watch(effectiveDatabaseProvider);
     final error = state.hasError ? state.error : null;
     final isLoading = state.isLoading && data == null;
 
@@ -285,8 +298,8 @@ class DatabasesScreen extends ConsumerWidget {
                           horizontal: 14,
                         ),
                         title: Text(name),
-                        selected: name == data.active,
-                        trailing: name == data.active
+                        selected: name == currentDatabase,
+                        trailing: name == currentDatabase
                             ? const Icon(
                                 Icons.check_circle,
                                 key: Key('databases-active-indicator'),
@@ -297,14 +310,14 @@ class DatabasesScreen extends ConsumerWidget {
                                 onPressed: () =>
                                     _confirmDelete(context, ref, name),
                               ),
-                        onTap: name == data.active
+                        onTap: name == currentDatabase
                             ? null
                             : () => ref
                                   .read(databasesRepositoryProvider.notifier)
                                   .switchTo(name: name),
                       ),
                   ]),
-                  if (data.active != null) ...[
+                  if (currentDatabase.isNotEmpty) ...[
                     const Divider(height: 1),
                     ExpansionTile(
                       key: const Key('databases-backups-section'),
@@ -388,13 +401,13 @@ class DatabasesScreen extends ConsumerWidget {
             PopupMenuItem(
               key: const Key('databases-menu-backup'),
               value: 'backup',
-              enabled: data?.active != null,
+              enabled: currentDatabase.isNotEmpty,
               child: const Text('Backup now'),
             ),
             PopupMenuItem(
               key: const Key('databases-menu-export'),
               value: 'export',
-              enabled: data?.active != null,
+              enabled: currentDatabase.isNotEmpty,
               child: const Text('Export database'),
             ),
             const PopupMenuItem(

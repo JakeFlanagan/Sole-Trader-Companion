@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:stc_frontend_flutter/app/app_drawer.dart';
 import 'package:stc_frontend_flutter/data/local/db/app_database.dart';
 import 'package:stc_frontend_flutter/data/remote/databases_api.dart';
+import 'package:stc_frontend_flutter/data/remote/tab_scoped_storage.dart';
 import 'package:stc_frontend_flutter/data/repositories/auth_repository.dart';
 import 'package:stc_frontend_flutter/data/repositories/databases_repository.dart';
 import 'package:stc_frontend_flutter/data/repositories/items_repository.dart' show appDatabaseProvider;
@@ -15,11 +16,26 @@ import 'package:stc_frontend_flutter/data/repositories/items_repository.dart' sh
 import '../data/repositories/auth_repository_test.dart' show FakeAuthApi, FakeTokenStorage;
 import '../data/repositories/databases_repository_test.dart' show FakeDatabasesApi;
 
+/// A tab that already has a database selected, as one restored from
+/// sessionStorage after a reload would.
+class _TabOn implements TabScopedStorage {
+  const _TabOn(this.name);
+
+  final String name;
+
+  @override
+  String? read(String key) => name;
+
+  @override
+  void write(String key, String? value) {}
+}
+
 Widget wrap({
   required FakeDatabasesApi databasesApi,
   required FakeAuthApi authApi,
   required FakeTokenStorage tokenStorage,
   required AppDatabase db,
+  TabScopedStorage? tabStorage,
 }) {
   return ProviderScope(
     overrides: [
@@ -27,6 +43,7 @@ Widget wrap({
       authApiProvider.overrideWithValue(authApi),
       tokenStorageProvider.overrideWithValue(tokenStorage),
       appDatabaseProvider.overrideWithValue(db),
+      if (tabStorage != null) tabScopedStorageProvider.overrideWithValue(tabStorage),
     ],
     child: MaterialApp.router(
       routerConfig: GoRouter(
@@ -104,6 +121,37 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Active DB: clearout'), findsOneWidget);
+  });
+
+  testWidgets('shows the database THIS tab is on, not whatever another tab switched the account to', (tester) async {
+    // The reported bug: two tabs, same account. Tab two switches to
+    // 'test', which also moves the server's shared .active_db marker. Tab
+    // one, which is on 'personal', then reads that marker and claims to be
+    // on 'test' - while every screen under it goes on reading 'personal'.
+    // The header the tab sends and the name it displays have to be the
+    // same thing or the UI is simply lying about which data you are
+    // looking at.
+    useTallTestViewport(tester);
+    final databasesApi = FakeDatabasesApi()
+      ..nextList = const DatabasesListResult(databases: ['personal', 'test'], active: 'test');
+    final db = AppDatabase(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
+    addTearDown(db.close);
+
+    await tester.pumpWidget(wrap(
+      databasesApi: databasesApi,
+      authApi: FakeAuthApi(),
+      tokenStorage: FakeTokenStorage(),
+      db: db,
+      tabStorage: const _TabOn('personal'),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Active DB: personal'), findsOneWidget);
+    expect(find.text('Active DB: test'), findsNothing,
+        reason: "that is the account's default for a NEW tab, not this tab's database");
   });
 
   testWidgets('tapping Stock navigates to /items and closes the drawer', (tester) async {

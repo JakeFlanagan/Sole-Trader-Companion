@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/remote/selected_database.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/conflicts_repository.dart';
-import '../data/repositories/databases_repository.dart';
 
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
@@ -121,7 +121,11 @@ class _AppNavList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final activeDatabase = ref.watch(databasesRepositoryProvider).value?.active;
+    // This TAB's database, not the server's .active_db marker. The two
+    // differ whenever this tab has made its own choice, which is the whole
+    // point of per-tab selection - and showing the marker meant the drawer
+    // could name one database while every screen under it read another.
+    final currentDatabase = ref.watch(effectiveDatabaseProvider);
     final currentLocation = GoRouterState.of(context).matchedLocation;
     final conflictCount = ref.watch(conflictsListProvider).value?.length ?? 0;
     final authState = ref.watch(authRepositoryProvider).value;
@@ -139,8 +143,8 @@ class _AppNavList extends ConsumerWidget {
                 const SizedBox(height: 4),
               ],
               Text(
-                activeDatabase != null
-                    ? 'Active DB: $activeDatabase'
+                currentDatabase.isNotEmpty
+                    ? 'Active DB: $currentDatabase'
                     : 'No database selected',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
