@@ -1,23 +1,29 @@
 {
-    "name": "stc_frontend_flutter",
-    "short_name": "stc_frontend_flutter",
+    "id": "/",
+    "name": "STC App",
+    "short_name": "STC",
+    "description": "Track second-hand stock, costs and margins across Vinted, eBay and the rest, and work out what you actually owe at tax time.",
+    "lang": "en-GB",
     "start_url": ".",
+    "scope": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#F5F0E6",
+    "theme_color": "#F5F0E6",
+    "orientation": "any",
+    "categories": ["business", "finance", "productivity"],
     "prefer_related_applications": false,
     "icons": [
         {
             "src": "icons/Icon-192.png",
             "sizes": "192x192",
-            "type": "image/png"
+            "type": "image/png",
+            "purpose": "any"
         },
         {
             "src": "icons/Icon-512.png",
             "sizes": "512x512",
-            "type": "image/png"
+            "type": "image/png",
+            "purpose": "any"
         },
         {
             "src": "icons/Icon-maskable-192.png",

@@ -1,46 +1,62 @@
 <!DOCTYPE html>
-<html>
+<html lang="en-GB">
 <head>
   <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
+    Replaced at build time by the `--base-href` argument to `flutter build`.
+    Has to start and end with a slash.
   -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
 
-  <!-- iOS meta tags & icons -->
+  <title>STC App</title>
+  <meta name="description" content="Track second-hand stock, costs and margins across Vinted, eBay and the rest, and work out what you actually owe at tax time.">
+  <meta name="application-name" content="STC App">
+
+  <!--
+    Deliberately noindex. This is the application shell behind a login, not
+    a page anybody should reach from a search result - the marketing site is
+    the surface that wants indexing, and having both compete for the same
+    terms helps neither. `follow` so any links it does carry still count.
+  -->
+  <meta name="robots" content="noindex, follow">
+
+  <!--
+    Two theme-colors, matched to the light and dark palettes in
+    lib/app/palette.dart. A single one is wrong in whichever mode it is not.
+  -->
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F0E6">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15100D">
+  <meta name="color-scheme" content="light dark">
+
+  <!-- Installed / added-to-home-screen -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="stc_frontend_flutter">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="STC">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
+  <!--
+    SVG first: it stays sharp at any size and flips colour with the
+    browser's theme, since a favicon sits on the browser's own chrome.
+    The PNG is the fallback for anything that will not take an SVG.
+  -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
 
-  <title>stc_frontend_flutter</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="STC">
+  <meta property="og:title" content="STC App">
+  <meta property="og:description" content="Track second-hand stock, costs and margins across Vinted, eBay and the rest, and work out what you actually owe at tax time.">
+  <meta property="og:image" content="https://app.sole-traders.uk/icons/Icon-512.png">
+  <meta property="og:url" content="https://app.sole-traders.uk/">
+  <meta name="twitter:card" content="summary">
+
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

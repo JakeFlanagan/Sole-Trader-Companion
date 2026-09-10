@@ -48,6 +48,10 @@ dependencies:
   # imports it for sessionStorage. It only compiles into the web build,
   # behind a dart.library.js_interop conditional import.
   web: ^1.1.1
+  # Renders assets/brand/stc-mark.svg in the app bar. The mark is authored
+  # once as SVG and used for both the web icons and the in-app logo, rather
+  # than kept as a second, drifting copy in Dart.
+  flutter_svg: ^2.2.1
 
 dev_dependencies:
   flutter_test:
@@ -72,6 +76,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  assets:
+    - assets/brand/
 
   # Roboto bundled deliberately, not for looks. Flutter's default under
   # CanvasKit is Roboto, and when it is not bundled the engine downloads it

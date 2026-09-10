@@ -1,26 +1,47 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'app_drawer.dart';
 import 'theme.dart';
 import 'widgets/responsive.dart';
 
-/// The app's wordmark, shown in the [AppScaffold] app bar in place of a
-/// per-page title - the sidebar/drawer's selected destination already says
-/// which page is current, so the bar itself reads as branding rather than
-/// a repeated page heading.
+/// The app's mark and name, shown in the [AppScaffold] app bar in place of
+/// a per-page title - the sidebar/drawer's selected destination already
+/// says which page is current, so the bar itself reads as branding rather
+/// than a repeated page heading.
 class _BrandTitle extends StatelessWidget {
   const _BrandTitle();
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      'STC',
-      style: TextStyle(
-        fontWeight: FontWeight.w800,
-        fontSize: 20,
-        letterSpacing: 1.5,
-        color: appColorsOf(context).accent,
-      ),
+    final accent = appColorsOf(context).accent;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // The same SVG that produces the favicon and the installed-app
+        // icons, so the thing in the tab strip and the thing in the app bar
+        // cannot drift apart. Painted in the accent rather than left as
+        // currentColor because an AppBar's foreground is the plain text
+        // colour, and the mark is meant to carry the accent.
+        SvgPicture.asset(
+          'assets/brand/stc-mark.svg',
+          height: 26,
+          colorFilter: ColorFilter.mode(accent, BlendMode.srcIn),
+          // Read out as one thing with the wordmark beside it, rather than
+          // announcing "STC" twice to a screen reader.
+          excludeFromSemantics: true,
+        ),
+        const SizedBox(width: 9),
+        Text(
+          'STC App',
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 20,
+            letterSpacing: 1.2,
+            color: accent,
+          ),
+        ),
+      ],
     );
   }
 }

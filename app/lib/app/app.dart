@@ -12,7 +12,7 @@ class StcApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = ref.watch(themePaletteProvider);
     return MaterialApp.router(
-      title: 'STC',
+      title: 'STC App',
       // One explicit palette (not a light/dark pair) - each preset fixes
       // its own brightness (Dark, Light), chosen deliberately via the
       // Settings picker rather than following the OS's light/dark toggle.
