@@ -1,0 +1,20 @@
+# Not an optimisation. .dart_tool/package_config.json records ABSOLUTE
+# paths to the SDK and pub cache on the machine that wrote it, so copying
+# a host one into the image overrides the `flutter pub get` the build just
+# ran and every import fails with "No such file or directory" pointing at
+# a path from the developer's laptop. CI never sees it, because a fresh
+# checkout has no .dart_tool; a local `docker build` always does.
+.dart_tool/
+build/
+.git/
+.github/
+.idea/
+*.iml
+
+# Nothing below is needed to compile the web app, and the build context is
+# 150MB+ without them.
+linux/
+test/
+README.md
+Dockerfile
+.dockerignore
