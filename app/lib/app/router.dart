@@ -90,6 +90,24 @@ void _invalidateUserScopedProviders(WidgetRef ref) {
   ref.invalidate(platformsRepositoryProvider);
 }
 
+/// Wraps a screen so the browser tab, and the OS window switcher on
+/// desktop, read "STC - Dashboard" rather than one fixed name for every
+/// page. [Title] is what actually sets `document.title` on web.
+///
+/// Applied per route rather than derived from the drawer's destination
+/// list, because the drawer only knows the eight places it links to - the
+/// item editor, the login screen and the reset-link screen all need a
+/// title and none of them appear there.
+Widget _titled(String name, Widget child) {
+  return Title(
+    title: 'STC - $name',
+    // Only used by Android's task switcher; the app's accent, so it is at
+    // least the right colour if it ever shows up there.
+    color: const Color(0xFFB8621B),
+    child: child,
+  );
+}
+
 GoRouter buildRouter(WidgetRef ref) {
   final refreshNotifier = _RouterRefreshNotifier(ref);
 
@@ -112,30 +130,32 @@ GoRouter buildRouter(WidgetRef ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const DashboardScreen()),
-      GoRoute(path: '/tax', builder: (context, state) => const TaxScreen()),
-      GoRoute(path: '/platforms', builder: (context, state) => const PlatformsScreen()),
-      GoRoute(path: '/expenses', builder: (context, state) => const ExpensesScreen()),
-      GoRoute(path: '/calculator', builder: (context, state) => const CalculatorScreen()),
-      GoRoute(path: '/conflicts', builder: (context, state) => const ConflictsScreen()),
-      GoRoute(path: '/databases', builder: (context, state) => const DatabasesScreen()),
-      GoRoute(path: '/items', builder: (context, state) => const ItemsListScreen()),
-      GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),
-      GoRoute(path: '/items/new', builder: (context, state) => const ItemEditorScreen(localId: null)),
+      GoRoute(path: '/', builder: (context, state) => _titled('Dashboard', const DashboardScreen())),
+      GoRoute(path: '/tax', builder: (context, state) => _titled('Tax', const TaxScreen())),
+      GoRoute(path: '/platforms', builder: (context, state) => _titled('Platforms', const PlatformsScreen())),
+      GoRoute(path: '/expenses', builder: (context, state) => _titled('Expenses', const ExpensesScreen())),
+      GoRoute(path: '/calculator', builder: (context, state) => _titled('Calculator', const CalculatorScreen())),
+      GoRoute(path: '/conflicts', builder: (context, state) => _titled('Conflicts', const ConflictsScreen())),
+      GoRoute(path: '/databases', builder: (context, state) => _titled('Databases', const DatabasesScreen())),
+      GoRoute(path: '/items', builder: (context, state) => _titled('Stock', const ItemsListScreen())),
+      GoRoute(path: '/settings', builder: (context, state) => _titled('Settings', const SettingsScreen())),
+      GoRoute(path: '/items/new', builder: (context, state) => _titled('New item', const ItemEditorScreen(localId: null))),
       GoRoute(
         path: '/items/:localId/edit',
-        builder: (context, state) => ItemEditorScreen(localId: int.parse(state.pathParameters['localId']!)),
+        builder: (context, state) =>
+            _titled('Edit item', ItemEditorScreen(localId: int.parse(state.pathParameters['localId']!))),
       ),
-      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
-      GoRoute(path: '/register', builder: (context, state) => const RegisterScreen()),
+      GoRoute(path: '/login', builder: (context, state) => _titled('Sign in', const LoginScreen())),
+      GoRoute(path: '/register', builder: (context, state) => _titled('Create account', const RegisterScreen())),
       GoRoute(
         path: '/password-reset/request',
-        builder: (context, state) => const PasswordResetRequestScreen(),
+        builder: (context, state) => _titled('Reset password', const PasswordResetRequestScreen()),
       ),
       GoRoute(
         path: '/password-reset/confirm',
-        builder: (context, state) => PasswordResetConfirmScreen(
-          token: state.uri.queryParameters['token'] ?? '',
+        builder: (context, state) => _titled(
+          'Choose a new password',
+          PasswordResetConfirmScreen(token: state.uri.queryParameters['token'] ?? ''),
         ),
       ),
     ],

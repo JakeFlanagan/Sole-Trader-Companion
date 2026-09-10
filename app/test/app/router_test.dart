@@ -109,6 +109,49 @@ void main() {
     expect(find.byKey(const Key('dashboard-refresh-button')), findsNothing);
   });
 
+  testWidgets('each route sets its own document title', (tester) async {
+    // The browser tab and the desktop window switcher read this. One fixed
+    // title for every page makes a pinned tab useless and a window list
+    // unreadable once more than one page is open.
+    final api = FakeAuthApi();
+    final storage = FakeTokenStorage();
+    await storage.saveTokens(accessToken: 'a', refreshToken: 'r');
+    final db = AppDatabase(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
+    addTearDown(db.close);
+
+    GoRouter? router;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authApiProvider.overrideWithValue(api),
+          tokenStorageProvider.overrideWithValue(storage),
+          appDatabaseProvider.overrideWithValue(db),
+        ],
+        child: Consumer(
+          builder: (context, ref, _) {
+            router ??= buildRouter(ref);
+            return MaterialApp.router(routerConfig: router!);
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Finder titled(String title) =>
+        find.byWidgetPredicate((w) => w is Title && w.title == title);
+
+    expect(titled('STC - Dashboard'), findsOneWidget);
+
+    router!.go('/tax');
+    await tester.pumpAndSettle();
+    expect(titled('STC - Tax'), findsOneWidget);
+    expect(titled('STC - Dashboard'), findsNothing);
+
+    router!.go('/databases');
+    await tester.pumpAndSettle();
+    expect(titled('STC - Databases'), findsOneWidget);
+  });
+
   testWidgets('logging in from /login navigates to Dashboard', (tester) async {
     final api = FakeAuthApi()..nextTokenPair = const TokenPair(accessToken: 'a', refreshToken: 'r');
     final storage = FakeTokenStorage();

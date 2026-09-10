@@ -33,7 +33,7 @@ class _BrandTitle extends StatelessWidget {
         ),
         const SizedBox(width: 9),
         Text(
-          'STC App',
+          'STC',
           style: TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 20,
