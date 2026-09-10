@@ -21,9 +21,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:stc_frontend_flutter/data/remote/api_client.dart';
 import 'package:stc_frontend_flutter/data/remote/databases_api.dart';
 import 'package:stc_frontend_flutter/data/remote/selected_database.dart';
+import 'package:stc_frontend_flutter/data/remote/tab_scoped_storage.dart';
 import 'package:stc_frontend_flutter/data/repositories/databases_repository.dart';
 
 import '../repositories/databases_repository_test.dart' show FakeDatabasesApi;
+
+/// Stands in for sessionStorage. The real one only exists in a browser,
+/// and these tests run on the Dart VM, where the platform implementation
+/// is deliberately a no-op.
+class _FakeTabStorage implements TabScopedStorage {
+  _FakeTabStorage([this._values = const {}]) : written = {};
+
+  final Map<String, String?> _values;
+  final Map<String, String?> written;
+
+  @override
+  String? read(String key) => _values[key];
+
+  @override
+  void write(String key, String? value) => written[key] = value;
+}
 
 /// Captures the headers of the request it is given and answers it locally,
 /// so nothing needs a network or a server.
@@ -69,17 +86,17 @@ void main() {
     });
 
     test('is sent once this tab has chosen one', () async {
-      container.read(selectedDatabaseProvider.notifier).state = 'tab_one';
+      container.read(selectedDatabaseProvider.notifier).select('tab_one');
       await dio.get('/anything');
       expect(adapter.lastHeaders[databaseHeader], ['tab_one']);
     });
 
     test('follows a later change without rebuilding the client', () async {
-      container.read(selectedDatabaseProvider.notifier).state = 'first';
+      container.read(selectedDatabaseProvider.notifier).select('first');
       await dio.get('/anything');
       expect(adapter.lastHeaders[databaseHeader], ['first']);
 
-      container.read(selectedDatabaseProvider.notifier).state = 'second';
+      container.read(selectedDatabaseProvider.notifier).select('second');
       await dio.get('/anything');
       expect(adapter.lastHeaders[databaseHeader], ['second'],
           reason: 'the interceptor reads the provider per request, it does not capture it');
@@ -120,7 +137,7 @@ void main() {
 
     test('deleting the database this tab is on clears the selection', () async {
       await container.read(databasesRepositoryProvider.future);
-      container.read(selectedDatabaseProvider.notifier).state = 'two';
+      container.read(selectedDatabaseProvider.notifier).select('two');
 
       await container.read(databasesRepositoryProvider.notifier).delete(name: 'two');
 
@@ -130,7 +147,7 @@ void main() {
 
     test('deleting a different database leaves this tab where it is', () async {
       await container.read(databasesRepositoryProvider.future);
-      container.read(selectedDatabaseProvider.notifier).state = 'one';
+      container.read(selectedDatabaseProvider.notifier).select('one');
 
       await container.read(databasesRepositoryProvider.notifier).delete(name: 'two');
 
@@ -148,9 +165,105 @@ void main() {
       await container.read(databasesRepositoryProvider.future);
       expect(container.read(effectiveDatabaseProvider), 'server_active');
 
-      container.read(selectedDatabaseProvider.notifier).state = 'mine';
+      container.read(selectedDatabaseProvider.notifier).select('mine');
       expect(container.read(effectiveDatabaseProvider), 'mine',
           reason: 'local rows must be scoped by the same name the header sends');
     });
   });
+
+  group('surviving a page reload', () {
+    // On web a tab that reloads used to fall back to the account's
+    // .active_db, quietly moving the user off the database they were on.
+    // sessionStorage is per-tab and survives a reload, which is exactly
+    // the lifetime this selection wants. localStorage would be shared
+    // across tabs and would recreate the original bug one layer out.
+    const key = 'stc.selected-database';
+
+    test('a tab restores the database it was on before the reload', () {
+      final container = ProviderContainer(overrides: [
+        tabScopedStorageProvider.overrideWithValue(_FakeTabStorage({key: 'clearout'})),
+      ]);
+      addTearDown(container.dispose);
+
+      expect(container.read(selectedDatabaseProvider), 'clearout');
+    });
+
+    test('a tab with nothing stored still starts unchosen, sending no header', () {
+      final container = ProviderContainer(overrides: [
+        tabScopedStorageProvider.overrideWithValue(_FakeTabStorage()),
+      ]);
+      addTearDown(container.dispose);
+
+      expect(container.read(selectedDatabaseProvider), isNull);
+    });
+
+    test('choosing a database writes it through, and clearing writes null', () {
+      final storage = _FakeTabStorage();
+      final container = ProviderContainer(overrides: [
+        tabScopedStorageProvider.overrideWithValue(storage),
+      ]);
+      addTearDown(container.dispose);
+
+      container.read(selectedDatabaseProvider.notifier).select('clearout');
+      expect(storage.written[key], 'clearout');
+
+      container.read(selectedDatabaseProvider.notifier).select(null);
+      expect(storage.written[key], isNull,
+          reason: 'falling back to the account default has to be remembered too');
+    });
+
+    test('a restored database the account no longer has is dropped', () async {
+      // Another tab deleted it while this one was closed. Left set it goes
+      // out as a header on every request and 404s against a database that
+      // is not there.
+      final api = FakeDatabasesApi()
+        ..nextList = const DatabasesListResult(databases: ['one', 'two'], active: 'one');
+      final container = ProviderContainer(overrides: [
+        databasesApiProvider.overrideWithValue(api),
+        tabScopedStorageProvider.overrideWithValue(_FakeTabStorage({key: 'deleted-elsewhere'})),
+      ]);
+      addTearDown(container.dispose);
+
+      expect(container.read(selectedDatabaseProvider), 'deleted-elsewhere');
+      await container.read(databasesRepositoryProvider.future);
+
+      expect(container.read(selectedDatabaseProvider), isNull,
+          reason: 'the server list is the first authority on whether it still exists');
+    });
+
+    test('a restored database the account still has survives', () async {
+      final api = FakeDatabasesApi()
+        ..nextList = const DatabasesListResult(databases: ['one', 'two'], active: 'one');
+      final container = ProviderContainer(overrides: [
+        databasesApiProvider.overrideWithValue(api),
+        tabScopedStorageProvider.overrideWithValue(_FakeTabStorage({key: 'two'})),
+      ]);
+      addTearDown(container.dispose);
+
+      await container.read(databasesRepositoryProvider.future);
+
+      expect(container.read(selectedDatabaseProvider), 'two',
+          reason: 'the whole point is that the reload does not move the tab');
+    });
+
+    test('a database chosen in this session is never second-guessed', () async {
+      // The reconcile must not fight create(): the backend makes a new
+      // database active, and a list fetched a moment earlier cannot know
+      // about it yet. Only a RESTORED value is ever dropped.
+      final api = FakeDatabasesApi()
+        ..nextList = const DatabasesListResult(databases: ['one', 'two'], active: 'one')
+        ..nextCreatedName = 'three';
+      final container = ProviderContainer(overrides: [
+        databasesApiProvider.overrideWithValue(api),
+        tabScopedStorageProvider.overrideWithValue(_FakeTabStorage({key: 'two'})),
+      ]);
+      addTearDown(container.dispose);
+
+      await container.read(databasesRepositoryProvider.future);
+      await container.read(databasesRepositoryProvider.notifier).create(name: 'three');
+
+      expect(container.read(selectedDatabaseProvider), 'three');
+    });
+  });
+
 }

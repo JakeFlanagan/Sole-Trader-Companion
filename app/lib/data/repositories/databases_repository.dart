@@ -26,6 +26,13 @@ class DatabasesRepository extends AsyncNotifier<DatabasesState> {
   Future<DatabasesState> _fetch() async {
     final result = await _api.list();
     final backups = await _api.listBackups();
+    // Reconciled here because this is the first moment the authoritative
+    // list exists, and because it runs after the awaits above rather than
+    // during a synchronous build - writing to another provider mid-frame
+    // is what produced "setState() called during build" the first time
+    // this feature was built. What it does and does not touch is
+    // explained on SelectedDatabase.reconcileWithServerList.
+    ref.read(selectedDatabaseProvider.notifier).reconcileWithServerList(result.databases);
     return DatabasesState(databases: result.databases, active: result.active, backups: backups);
   }
 
@@ -44,7 +51,7 @@ class DatabasesRepository extends AsyncNotifier<DatabasesState> {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       await _api.create(name: name);
-      ref.read(selectedDatabaseProvider.notifier).state = name;
+      ref.read(selectedDatabaseProvider.notifier).select(name);
       return _fetch();
     });
   }
@@ -61,7 +68,7 @@ class DatabasesRepository extends AsyncNotifier<DatabasesState> {
   /// where the user asked, and the header means every request from it goes
   /// to the right database regardless of what `.active_db` says.
   Future<void> switchTo({required String name}) async {
-    ref.read(selectedDatabaseProvider.notifier).state = name;
+    ref.read(selectedDatabaseProvider.notifier).select(name);
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       await _api.switchTo(name: name);
@@ -78,7 +85,7 @@ class DatabasesRepository extends AsyncNotifier<DatabasesState> {
     state = await AsyncValue.guard(() async {
       await _api.delete(name: name);
       if (ref.read(selectedDatabaseProvider) == name) {
-        ref.read(selectedDatabaseProvider.notifier).state = null;
+        ref.read(selectedDatabaseProvider.notifier).select(null);
       }
       return _fetch();
     });
@@ -128,7 +135,7 @@ class DatabasesRepository extends AsyncNotifier<DatabasesState> {
       await _api.importDatabase(bytes: bytes, filename: filename, name: name, password: password);
       // Import creates the database AND makes it active server-side, so
       // this tab follows it for the same reason create() does.
-      ref.read(selectedDatabaseProvider.notifier).state = name;
+      ref.read(selectedDatabaseProvider.notifier).select(name);
       return _fetch();
     });
   }

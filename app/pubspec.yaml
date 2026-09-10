@@ -44,6 +44,10 @@ dependencies:
   url_launcher: ^6.3.2
   file_picker: ^11.0.2
   drift_flutter: ^0.3.1
+  # Direct, not transitive: lib/data/remote/tab_scoped_storage_web.dart
+  # imports it for sessionStorage. It only compiles into the web build,
+  # behind a dart.library.js_interop conditional import.
+  web: ^1.1.1
 
 dev_dependencies:
   flutter_test:
