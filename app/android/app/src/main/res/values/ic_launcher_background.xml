@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app's accent. The adaptive-icon foreground is the mark alone on
+         a transparent layer, so this flat colour is what fills whatever
+         shape the launcher decides to mask it into. -->
+    <color name="ic_launcher_background">#B8621B</color>
+</resources>
