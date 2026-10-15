@@ -45,7 +45,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(storage.saved, 'https://new.example.com/api/v1');
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byKey(const Key('connection-url-field')), findsNothing);
 
     // Re-opening pre-fills from baseUrlProvider, proving the provider (not
     // just storage) was updated by the save above. Shown as just the
@@ -72,7 +72,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(storage.saved, 'https://down.example.com/api/v1');
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byKey(const Key('connection-url-field')), findsNothing);
   });
 
   testWidgets('an empty URL shows a validation error and does not save', (tester) async {
@@ -89,18 +89,18 @@ void main() {
     expect(storage.saved, isNull);
   });
 
-  testWidgets('Cancel closes the dialog without saving', (tester) async {
+  testWidgets('the close button shuts the dialog without saving', (tester) async {
     final storage = FakeServerConfigStorage();
     await tester.pumpWidget(wrap(storage, (_) async => true));
 
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('connection-url-field')), 'https://ignored.example.com');
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.byKey(const Key('connection-close-button')));
     await tester.pumpAndSettle();
 
     expect(storage.saved, isNull);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byKey(const Key('connection-url-field')), findsNothing);
   });
 
   testWidgets('a bare domain is saved as a full https URL ending in /api/v1', (tester) async {

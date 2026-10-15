@@ -40,7 +40,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final error = authState.hasError ? authState.error : null;
 
     return AuthShell(
-      title: 'Log in',
       gearKey: const Key('login-connection-gear-button'),
       footerKey: const Key('login-connection-footer'),
       children: [

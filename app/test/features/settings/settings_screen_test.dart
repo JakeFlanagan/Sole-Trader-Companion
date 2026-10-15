@@ -102,7 +102,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('settings-connection-edit-button')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.byKey(const Key('connection-close-button')));
     await tester.pumpAndSettle();
 
     expect(await tokenStorage.readAccessToken(), 'a');

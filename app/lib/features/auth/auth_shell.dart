@@ -13,13 +13,14 @@ import '../connection/connection_dialog.dart';
 class AuthShell extends StatelessWidget {
   const AuthShell({
     super.key,
-    required this.title,
+    this.title,
     required this.children,
     this.gearKey,
     this.footerKey,
   });
 
-  final String title;
+  /// Left out where the submit button already says it ("Log in").
+  final String? title;
   final List<Widget> children;
 
   /// When set, a `Connected to <host>` line is shown under the card with
@@ -45,7 +46,7 @@ class AuthShell extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const _Watermark(),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 24),
                   Card(
                     margin: EdgeInsets.zero,
                     child: Padding(
@@ -54,11 +55,13 @@ class AuthShell extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            title,
-                            style: Theme.of(context).textTheme.titleLarge,
-                          ),
-                          const SizedBox(height: 20),
+                          if (title != null) ...[
+                            Text(
+                              title!,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            const SizedBox(height: 20),
+                          ],
                           ...children,
                         ],
                       ),
@@ -87,7 +90,7 @@ class _Watermark extends StatelessWidget {
     return Semantics(
       label: 'STC',
       child: SizedBox(
-        height: 120,
+        height: 180,
         child: Stack(
           alignment: Alignment.center,
           children: [
@@ -98,7 +101,7 @@ class _Watermark extends StatelessWidget {
               opacity: 0.14,
               child: SvgPicture.asset(
                 'assets/brand/stc-mark.svg',
-                height: 120,
+                height: 180,
                 colorFilter: ColorFilter.mode(accent, BlendMode.srcIn),
                 excludeFromSemantics: true,
               ),
@@ -107,9 +110,9 @@ class _Watermark extends StatelessWidget {
               child: Text(
                 'STC',
                 style: TextStyle(
-                  fontSize: 40,
+                  fontSize: 64,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: 4,
+                  letterSpacing: 6,
                   color: accent,
                 ),
               ),

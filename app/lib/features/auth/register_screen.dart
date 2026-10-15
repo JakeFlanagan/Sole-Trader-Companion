@@ -44,7 +44,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final error = authState.hasError ? authState.error : null;
 
     return AuthShell(
-      title: 'Create account',
       gearKey: const Key('register-connection-gear-button'),
       footerKey: const Key('register-connection-footer'),
       children: [
