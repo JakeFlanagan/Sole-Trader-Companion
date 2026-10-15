@@ -198,6 +198,23 @@ ThemeData buildThemeFromPalette(AppPalette palette) {
       ),
     ),
     dividerTheme: DividerThemeData(color: palette.border),
+    // Selected segment: the cyan fill with onSecondary text. Left to
+    // Material's defaults the text stayed white on dark mode's bright cyan
+    // (the Calculator's "I net this"), which was hard to read. Light mode
+    // is unchanged: white on the darker teal.
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? palette.cyan : null,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? colorScheme.onSecondary : palette.t1,
+        ),
+        iconColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? colorScheme.onSecondary : palette.t1,
+        ),
+      ),
+    ),
     // ExpansionTile draws its own top/bottom border by default while
     // expanded, using Material's default divider color rather than
     // palette.border. Stacked directly against neighbouring sections (or

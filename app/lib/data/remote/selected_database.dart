@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../repositories/databases_repository.dart';
@@ -7,6 +9,27 @@ import 'tab_scoped_storage.dart';
 /// should run against. See the backend's README, "Choosing a database per
 /// request".
 const String databaseHeader = 'X-STC-Database';
+
+/// Zone key that pins requests to one database, whatever the tab has open.
+///
+/// The sync engine runs every push and pull inside [runForDatabase] with
+/// the database the change (or download) belongs to. Without it, a change
+/// queued while database A was open would be sent to database B if the
+/// user switched before it synced, and a pull interrupted by a switch would
+/// store B's records under A's name. The pin travels with the request's
+/// async chain, so it reaches [DatabaseHeaderInterceptor] however deep the
+/// call is.
+const Object syncDatabaseZoneKey = #stcSyncDatabase;
+
+/// Runs [body] with every request it makes sent to [databaseName].
+T runForDatabase<T>(String databaseName, T Function() body) =>
+    runZoned(body, zoneValues: {syncDatabaseZoneKey: databaseName});
+
+/// The database pinned by [runForDatabase] for the current call, if any.
+String? pinnedDatabase() {
+  final pinned = Zone.current[syncDatabaseZoneKey];
+  return pinned is String && pinned.isNotEmpty ? pinned : null;
+}
 
 /// Which database THIS tab is looking at.
 ///

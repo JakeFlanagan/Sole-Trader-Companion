@@ -25,6 +25,28 @@ class SyncOutboxDao extends DatabaseAccessor<AppDatabase> with _$SyncOutboxDaoMi
         .get();
   }
 
+  /// Every pending entry in every database, oldest first. Only safe to
+  /// push because SyncEngine pins each push to the entry's own database.
+  Future<List<SyncOutboxEntry>> allPendingEntries() {
+    return (select(syncOutboxEntries)
+          ..where((t) => t.status.equals('pending'))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+  }
+
+  /// Changes that exist only on this device: anything still in the outbox
+  /// (pending or conflicted, in any database) plus unresolved conflicts,
+  /// whose local side the server never accepted.
+  Future<int> unsentCount() async {
+    final outbox = await (selectOnly(syncOutboxEntries)..addColumns([syncOutboxEntries.id.count()]))
+        .map((r) => r.read(syncOutboxEntries.id.count()) ?? 0)
+        .getSingle();
+    final conflicts = await (selectOnly(syncConflicts)..addColumns([syncConflicts.id.count()]))
+        .map((r) => r.read(syncConflicts.id.count()) ?? 0)
+        .getSingle();
+    return outbox + conflicts;
+  }
+
   Future<void> markSynced(int id) => (delete(syncOutboxEntries)..where((t) => t.id.equals(id))).go();
 
   Future<void> markConflicted(int id, String lastError) {

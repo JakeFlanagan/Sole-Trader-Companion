@@ -7,6 +7,7 @@ import '../remote/api_config.dart';
 import '../remote/api_exception.dart';
 import '../remote/auth_api.dart';
 import '../sync/sync_gate.dart';
+import 'items_repository.dart' show appDatabaseProvider;
 
 sealed class AuthState {
   const AuthState();
@@ -94,6 +95,14 @@ class AuthRepository extends AsyncNotifier<AuthState> {
     // Bounded by SyncGate's own timeout, so a stuck request can't block
     // logout indefinitely.
     await ref.read(syncGateProvider).waitForIdle();
+    // Remove this account's records from the device. Anything unsynced is
+    // lost here, which is why every way of logging out goes through
+    // confirmLogout (lib/app/logout_guard.dart) first, and it tells the
+    // user how many changes that would be. Best-effort: a failed wipe must
+    // not leave someone unable to log out.
+    try {
+      await ref.read(appDatabaseProvider).wipe();
+    } catch (_) {}
     await _storage.clear();
     state = const AsyncData(AuthStateUnauthenticated());
   }

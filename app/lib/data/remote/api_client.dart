@@ -93,8 +93,11 @@ class AuthInterceptor extends Interceptor {
 /// it, so switching database takes effect on the very next call without
 /// rebuilding the Dio client.
 ///
-/// Sends nothing at all when the tab has not chosen one. That is not an
-/// oversight: no header means the server falls back to the account's
+/// A database pinned with [runForDatabase] (the sync engine does this for
+/// every push and pull) wins over the tab's choice, so queued changes land
+/// in the database they were made in. See [syncDatabaseZoneKey].
+///
+/// Sends nothing at all when neither is set. That is not an oversight: no header means the server falls back to the account's
 /// `.active_db`, which is exactly how this app behaved before the header
 /// existed. It makes the header purely additive - the worst case is the
 /// old behaviour rather than a broken one.
@@ -105,7 +108,7 @@ class DatabaseHeaderInterceptor extends Interceptor {
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    final name = read();
+    final name = pinnedDatabase() ?? read();
     if (name != null && name.isNotEmpty) {
       options.headers[databaseHeader] = name;
     }

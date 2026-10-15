@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../data/remote/selected_database.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/conflicts_repository.dart';
+import 'logout_guard.dart';
 
 class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
@@ -64,25 +65,15 @@ class _AppNavList extends ConsumerWidget {
   }
 
   Future<void> _confirmLogout(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Log out?'),
-        content: const Text("You'll need to sign in again to continue."),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            key: const Key('drawer-logout-confirm'),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Log out'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmLogout(
+      context,
+      ref,
+      title: 'Log out?',
+      message: "You'll need to sign in again to continue, and your records are removed from this device.",
+      confirmLabel: 'Log out',
+      confirmKey: const Key('drawer-logout-confirm'),
     );
-    if (confirmed != true || !context.mounted) return;
+    if (!confirmed || !context.mounted) return;
     _logout(context, ref);
   }
 

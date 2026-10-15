@@ -1,3 +1,6 @@
+import 'package:drift/native.dart';
+import 'package:stc_frontend_flutter/data/local/db/app_database.dart';
+import 'package:stc_frontend_flutter/data/repositories/items_repository.dart' show appDatabaseProvider;
 import 'dart:async';
 import 'dart:convert';
 
@@ -99,17 +102,40 @@ void main() {
   late FakeAuthApi fakeApi;
   late FakeTokenStorage fakeStorage;
   late ProviderContainer container;
+  late AppDatabase db;
 
   setUp(() {
     fakeApi = FakeAuthApi();
     fakeStorage = FakeTokenStorage();
+    db = AppDatabase(NativeDatabase.memory());
     container = ProviderContainer(overrides: [
       authApiProvider.overrideWithValue(fakeApi),
       tokenStorageProvider.overrideWithValue(fakeStorage),
+      // logout() wipes the local database, so give it one that isn't on disk.
+      appDatabaseProvider.overrideWithValue(db),
     ]);
   });
 
-  tearDown(() => container.dispose());
+  tearDown(() async {
+    container.dispose();
+    await db.close();
+  });
+
+  test('logout() removes this account\'s records from the device', () async {
+    await db.syncOutboxDao.enqueue(SyncOutboxEntriesCompanion.insert(
+      resourceType: 'item',
+      localId: 1,
+      opType: 'create',
+      payload: '{}',
+      createdAt: '2026-10-15 00:00:00',
+    ));
+    expect(await db.syncOutboxDao.unsentCount(), 1);
+
+    await container.read(authRepositoryProvider.notifier).logout();
+
+    expect(await db.syncOutboxDao.unsentCount(), 0);
+    expect(await db.select(db.syncOutboxEntries).get(), isEmpty);
+  });
 
   test('build() starts Unauthenticated when no refresh token is stored', () async {
     final state = await container.read(authRepositoryProvider.future);

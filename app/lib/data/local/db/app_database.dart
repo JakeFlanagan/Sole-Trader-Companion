@@ -64,6 +64,18 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => 3;
 
+  /// Deletes every row in this account's local copy, then compacts the
+  /// file so the deleted records don't linger in its free space. Called on
+  /// logout, so nothing readable is left on a shared computer.
+  Future<void> wipe() async {
+    await transaction(() async {
+      for (final table in allTables) {
+        await delete(table).go();
+      }
+    });
+    await customStatement('VACUUM');
+  }
+
   @override
   MigrationStrategy get migration {
     return MigrationStrategy(

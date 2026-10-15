@@ -209,4 +209,41 @@ void main() {
 
     expect(await tokenStorage.readAccessToken(), isNull);
   });
+
+  testWidgets('logging out with unsynced changes warns, then deletes them', (tester) async {
+    useTallTestViewport(tester);
+    final databasesApi = FakeDatabasesApi()..nextList = const DatabasesListResult(databases: ['clearout'], active: 'clearout');
+    final db = AppDatabase(DatabaseConnection(NativeDatabase.memory(), closeStreamsSynchronously: true));
+    addTearDown(db.close);
+    // An unresolved conflict: a local change the server never accepted.
+    await db.syncOutboxDao.recordConflict(SyncConflictsCompanion.insert(
+      resourceType: 'item',
+      localId: 1,
+      localPayload: '{}',
+      serverPayload: '{}',
+      serverVersion: 2,
+      detectedAt: '2026-10-15 00:00:00',
+    ));
+    final tokenStorage = FakeTokenStorage();
+    await tokenStorage.saveTokens(accessToken: 'a', refreshToken: 'r');
+
+    await tester.pumpWidget(wrap(databasesApi: databasesApi, authApi: FakeAuthApi(), tokenStorage: tokenStorage, db: db));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await scrollDrawerUntilVisible(tester, const Key('drawer-logout'));
+    await tester.tap(find.byKey(const Key('drawer-logout')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('logout-unsynced-warning')), findsOneWidget);
+    expect(find.textContaining("1 change hasn't reached the server"), findsOneWidget);
+    expect(find.text('Log out and delete'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('drawer-logout-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(await tokenStorage.readAccessToken(), isNull);
+    expect(await db.syncOutboxDao.unsentCount(), 0);
+  });
 }

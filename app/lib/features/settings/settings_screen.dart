@@ -9,6 +9,7 @@ import '../../data/remote/api_config.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/settings_repository.dart';
 import '../../domain/app_settings.dart';
+import '../../app/logout_guard.dart';
 import '../connection/connection_dialog.dart';
 
 /// Personal sellers pay eBay nothing (eBay charges their buyer a Buyer
@@ -32,6 +33,18 @@ class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   Future<void> _editConnection(BuildContext context, WidgetRef ref) async {
+    // Saving a new server logs out, which wipes this device's copy. Check
+    // for unsynced changes now, while the old server is still the one
+    // they'd sync to, and only interrupt if something would be lost.
+    final ok = await confirmLogout(
+      context,
+      ref,
+      title: 'Change server?',
+      message: 'Changing server logs you out of this one.',
+      confirmLabel: 'Continue',
+      alwaysAsk: false,
+    );
+    if (!ok || !context.mounted) return;
     final saved = await showConnectionDialog(context, ref);
     // A saved URL may point at a different server with different
     // accounts/data - nothing about the current session is guaranteed
