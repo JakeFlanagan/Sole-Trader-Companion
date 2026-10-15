@@ -7,7 +7,7 @@ import '../../data/remote/api_config.dart';
 import '../connection/connection_dialog.dart';
 
 /// Shared frame for the signed-out screens (log in, register, password
-/// reset): the brand mark as a faded watermark with the wordmark over it,
+/// reset): the STC mark and name with what it stands for underneath,
 /// then the form in a card of fixed maximum width, centred on the screen
 /// rather than stretched edge to edge.
 class AuthShell extends StatelessWidget {
@@ -23,14 +23,13 @@ class AuthShell extends StatelessWidget {
   final String? title;
   final List<Widget> children;
 
-  /// When set, a `Connected to <host>` line is shown under the card with
-  /// the server-connection gear right next to it, so the gear sits beside
-  /// the thing it changes. Screens that don't talk to a server choice
+  /// When set, a pill under the card shows the server's address with a
+  /// gear, and opens the server-connection dialog. Screens that don't talk to a server choice
   /// (password reset) leave it null.
   final Key? gearKey;
   final Key? footerKey;
 
-  static const maxWidth = 400.0;
+  static const maxWidth = 340.0;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +44,7 @@ class AuthShell extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const _Watermark(),
+                  const _Brand(),
                   const SizedBox(height: 24),
                   Card(
                     margin: EdgeInsets.zero,
@@ -68,7 +67,7 @@ class AuthShell extends StatelessWidget {
                     ),
                   ),
                   if (gearKey != null) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     _ConnectionLine(gearKey: gearKey!, footerKey: footerKey),
                   ],
                 ],
@@ -81,45 +80,44 @@ class AuthShell extends StatelessWidget {
   }
 }
 
-class _Watermark extends StatelessWidget {
-  const _Watermark();
+class _Brand extends StatelessWidget {
+  const _Brand();
 
+  // Same shape as the admin console's sign-in header (wordmark, then a
+  // line saying what this is), with the scale mark in front instead of
+  // the ADMIN tag, so the two read as siblings.
   @override
   Widget build(BuildContext context) {
-    final accent = appColorsOf(context).accent;
-    return Semantics(
-      label: 'STC',
-      child: SizedBox(
-        height: 180,
-        child: Stack(
-          alignment: Alignment.center,
+    final colors = appColorsOf(context);
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Opacity on the whole mark rather than a translucent colour,
-            // so the overlapping strokes blend as one flat tint instead of
-            // showing darker patches where they cross.
-            Opacity(
-              opacity: 0.14,
-              child: SvgPicture.asset(
-                'assets/brand/stc-mark.svg',
-                height: 180,
-                colorFilter: ColorFilter.mode(accent, BlendMode.srcIn),
-                excludeFromSemantics: true,
-              ),
+            SvgPicture.asset(
+              'assets/brand/stc-mark.svg',
+              height: 34,
+              colorFilter: ColorFilter.mode(colors.accent, BlendMode.srcIn),
+              excludeFromSemantics: true,
             ),
-            ExcludeSemantics(
-              child: Text(
-                'STC',
-                style: TextStyle(
-                  fontSize: 64,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 6,
-                  color: accent,
-                ),
+            const SizedBox(width: 10),
+            Text(
+              'STC',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 30,
+                letterSpacing: 2,
+                color: colors.accent,
               ),
             ),
           ],
         ),
-      ),
+        const SizedBox(height: 8),
+        Text(
+          "Sole Trader's Companion",
+          style: TextStyle(fontSize: 14, color: colors.t2),
+        ),
+      ],
     );
   }
 }
@@ -130,30 +128,31 @@ class _ConnectionLine extends ConsumerWidget {
   final Key gearKey;
   final Key? footerKey;
 
+  // Same pill as the admin console's sign-in, with a gear so it matches
+  // the "tap the gear" wording in the self-host guide.
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final colors = appColorsOf(context);
     final baseUrl = ref.watch(baseUrlProvider);
     final host = Uri.tryParse(baseUrl)?.host ?? baseUrl;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Flexible(
-          child: Text(
-            key: footerKey,
-            'Connected to $host',
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+    return Tooltip(
+      message: 'Server connection',
+      child: TextButton.icon(
+        key: gearKey,
+        onPressed: () => showConnectionDialog(context, ref),
+        style: TextButton.styleFrom(
+          backgroundColor: colors.accent.withValues(alpha: 0.1),
+          shape: const StadiumBorder(),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         ),
-        IconButton(
-          key: gearKey,
-          icon: const Icon(Icons.settings_outlined, size: 18),
-          tooltip: 'Server connection',
-          visualDensity: VisualDensity.compact,
-          onPressed: () => showConnectionDialog(context, ref),
+        icon: Icon(Icons.settings_outlined, size: 16, color: colors.accent),
+        label: Text(
+          key: footerKey,
+          host,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 12, color: colors.t3),
         ),
-      ],
+      ),
     );
   }
 }

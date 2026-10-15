@@ -59,10 +59,16 @@ class _PasswordResetRequestScreenState extends ConsumerState<PasswordResetReques
         if (_errorMessage != null)
           Text(_errorMessage!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
         const SizedBox(height: 16),
-        FilledButton(
-          key: const Key('reset-request-submit-button'),
-          onPressed: (_usernameController.text.isEmpty || _isSubmitting) ? null : _submit,
-          child: const Text('Send reset link'),
+        // Its own width, centred, rather than stretched across the card.
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 160),
+            child: FilledButton(
+              key: const Key('reset-request-submit-button'),
+              onPressed: (_usernameController.text.isEmpty || _isSubmitting) ? null : _submit,
+              child: const Text('Send reset link'),
+            ),
+          ),
         ),
         TextButton(
           key: const Key('reset-request-back-to-login-link'),

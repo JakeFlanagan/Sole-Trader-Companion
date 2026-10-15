@@ -64,10 +64,16 @@ class _PasswordResetConfirmScreenState extends ConsumerState<PasswordResetConfir
           if (_errorMessage != null)
             Text(_errorMessage!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
           const SizedBox(height: 16),
-          FilledButton(
-            key: const Key('reset-confirm-submit-button'),
-            onPressed: (_passwordController.text.isEmpty || _isSubmitting) ? null : _submit,
-            child: const Text('Update password'),
+          // Its own width, centred, rather than stretched across the card.
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 160),
+              child: FilledButton(
+                key: const Key('reset-confirm-submit-button'),
+                onPressed: (_passwordController.text.isEmpty || _isSubmitting) ? null : _submit,
+                child: const Text('Update password'),
+              ),
+            ),
           ),
         ],
       ],

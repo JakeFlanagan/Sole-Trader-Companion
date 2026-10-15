@@ -75,16 +75,22 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           ),
           const SizedBox(height: 16),
         ],
-        FilledButton(
-          key: const Key('register-submit-button'),
-          onPressed: (!_canSubmit || isLoading) ? null : _submit,
-          child: isLoading
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Create account'),
+        // Its own width, centred, rather than stretched across the card.
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 160),
+            child: FilledButton(
+              key: const Key('register-submit-button'),
+              onPressed: (!_canSubmit || isLoading) ? null : _submit,
+              child: isLoading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Create account'),
+            ),
+          ),
         ),
         TextButton(
           key: const Key('register-login-link'),

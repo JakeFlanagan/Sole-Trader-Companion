@@ -111,84 +111,110 @@ class _ConnectionDialogState extends ConsumerState<ConnectionDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final t2 = appColorsOf(context).t2;
+    final colors = appColorsOf(context);
     // Hidden once a scheme is typed, so a pasted "http://..." never reads
     // as "https://http://...".
     final showScheme = !_controller.text.contains('://');
+
+    final field = Semantics(
+      label: 'Server domain',
+      child: TextField(
+        key: const Key('connection-url-field'),
+        controller: _controller,
+        decoration: const InputDecoration(hintText: 'your database domain'),
+        keyboardType: TextInputType.url,
+        autocorrect: false,
+        autofocus: true,
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (_) => _checking ? null : _onTestAndSave(),
+      ),
+    );
+    final saveButton = FilledButton(
+      key: const Key('connection-test-save-button'),
+      onPressed: _checking ? null : _onTestAndSave,
+      child: _checking
+          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+          : const Text('Test & Save'),
+    );
+    final input = Row(
+      children: [
+        if (showScheme) ...[
+          Text('https://', style: TextStyle(fontSize: 16, color: colors.t2)),
+          const SizedBox(width: 8),
+        ],
+        Expanded(child: field),
+      ],
+    );
+
     return Dialog(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
+        constraints: const BoxConstraints(maxWidth: 520),
+        // Clip.none so the close button can hang off the corner.
         child: Stack(
+          clipBehavior: Clip.none,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 44, 24, 24),
+              padding: const EdgeInsets.all(24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    children: [
-                      if (showScheme) ...[
-                        Text('https://', style: TextStyle(fontSize: 16, color: t2)),
-                        const SizedBox(width: 8),
-                      ],
-                      Expanded(
-                        child: Semantics(
-                          label: 'Server domain',
-                          child: TextField(
-                            key: const Key('connection-url-field'),
-                            controller: _controller,
-                            decoration: const InputDecoration(hintText: 'your database domain'),
-                            keyboardType: TextInputType.url,
-                            autocorrect: false,
-                            autofocus: true,
-                            onChanged: (_) => setState(() {}),
-                            onSubmitted: (_) => _checking ? null : _onTestAndSave(),
+                  Text('Database Connection URL', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 16),
+                  // Button beside the box where there's room, under it on a
+                  // narrow phone so the box isn't squeezed to nothing.
+                  LayoutBuilder(
+                    builder: (context, constraints) => constraints.maxWidth >= 380
+                        ? Row(
+                            children: [
+                              Expanded(child: input),
+                              const SizedBox(width: 12),
+                              saveButton,
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [input, const SizedBox(height: 12), saveButton],
                           ),
-                        ),
-                      ),
-                    ],
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 12),
-                    Text(
-                      _error!,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Theme.of(context).colorScheme.error),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 12,
-                    runSpacing: 8,
-                    children: [
-                      if (_error != null)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                        ),
                         TextButton(
                           key: const Key('connection-save-anyway-button'),
                           onPressed: _checking ? null : _onSaveAnyway,
                           child: const Text('Save anyway'),
                         ),
-                      FilledButton(
-                        key: const Key('connection-test-save-button'),
-                        onPressed: _checking ? null : _onTestAndSave,
-                        child: _checking
-                            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                            : const Text('Test & Save'),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
             Positioned(
-              top: 4,
-              right: 4,
-              child: IconButton(
-                key: const Key('connection-close-button'),
-                icon: const Icon(Icons.close),
-                tooltip: 'Close',
-                onPressed: () => Navigator.of(context).pop(false),
+              top: -10,
+              right: -10,
+              child: Tooltip(
+                message: 'Close',
+                child: Material(
+                  color: colors.accent,
+                  shape: const CircleBorder(),
+                  elevation: 2,
+                  child: InkWell(
+                    key: const Key('connection-close-button'),
+                    customBorder: const CircleBorder(),
+                    onTap: () => Navigator.of(context).pop(false),
+                    child: const SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: Icon(Icons.close, size: 16, color: Colors.white),
+                    ),
+                  ),
+                ),
               ),
             ),
           ],

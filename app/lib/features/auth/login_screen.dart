@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/theme.dart';
 import '../../data/remote/api_exception.dart';
 import '../../data/repositories/auth_repository.dart';
 import 'auth_shell.dart';
@@ -65,26 +66,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
           const SizedBox(height: 16),
         ],
-        FilledButton(
-          key: const Key('login-submit-button'),
-          onPressed: (!_canSubmit || isLoading) ? null : _submit,
-          child: isLoading
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Log in'),
+        // Its own width, centred, rather than stretched across the card.
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 160),
+            child: FilledButton(
+              key: const Key('login-submit-button'),
+              onPressed: (!_canSubmit || isLoading) ? null : _submit,
+              child: isLoading
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Log in'),
+            ),
+          ),
         ),
-        TextButton(
-          key: const Key('login-register-link'),
-          onPressed: () => context.go('/register'),
-          child: const Text('Create an account'),
-        ),
-        TextButton(
-          key: const Key('login-forgot-password-link'),
-          onPressed: () => context.go('/password-reset/request'),
-          child: const Text('Forgot password?'),
+        const SizedBox(height: 8),
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            TextButton(
+              key: const Key('login-register-link'),
+              onPressed: () => context.go('/register'),
+              child: const Text('Create an account'),
+            ),
+            Text('·', style: TextStyle(fontSize: 18, color: appColorsOf(context).t3)),
+            TextButton(
+              key: const Key('login-forgot-password-link'),
+              onPressed: () => context.go('/password-reset/request'),
+              child: const Text('Forgot password?'),
+            ),
+          ],
         ),
       ],
     );
