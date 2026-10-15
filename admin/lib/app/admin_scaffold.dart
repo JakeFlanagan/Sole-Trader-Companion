@@ -220,7 +220,7 @@ class AdminNavList extends ConsumerWidget {
             children: [
               IconButton(
                 key: const Key('nav-connection'),
-                icon: const Icon(Icons.link_outlined),
+                icon: const Icon(Icons.settings_outlined),
                 tooltip: 'Server address',
                 onPressed: () {
                   if (closeOnTap) Navigator.of(context).pop();

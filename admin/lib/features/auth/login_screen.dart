@@ -138,7 +138,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 TextButton.icon(
                   key: const Key('login-connection'),
                   onPressed: () => showConnectionDialog(context),
-                  icon: const Icon(Icons.link_outlined, size: 16),
+                  icon: const Icon(Icons.settings_outlined, size: 16),
                   label: Text(
                     baseUrl,
                     overflow: TextOverflow.ellipsis,
