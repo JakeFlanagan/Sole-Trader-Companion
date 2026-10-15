@@ -7,6 +7,37 @@ import '../../data/remote/health_check.dart';
 
 final serverConfigStorageProvider = Provider<ServerConfigStorage>((ref) => SecureServerConfigStorage());
 
+const _apiPath = '/api/v1';
+
+/// Turns what someone typed into the full API base URL. A bare domain
+/// ("stc.example.com") gets https:// in front and /api/v1 after; an
+/// explicit scheme (http://localhost:5000 for local testing) is kept; a
+/// pasted full URL that already ends in /api/v1 is left as it is.
+String serverUrlFromInput(String input) {
+  var text = input.trim();
+  while (text.endsWith('/')) {
+    text = text.substring(0, text.length - 1);
+  }
+  if (text.isEmpty) return '';
+  if (!text.contains('://')) text = 'https://$text';
+  final uri = Uri.tryParse(text);
+  if (uri == null) return text;
+  if (uri.path.isEmpty || uri.path == '/') return '$text$_apiPath';
+  return text;
+}
+
+/// The inverse, for showing a saved URL: the usual https + /api/v1 shape
+/// collapses to just the host (and port, if any), anything unusual is shown
+/// in full so nothing about it is hidden.
+String serverInputFromUrl(String url) {
+  final uri = Uri.tryParse(url);
+  if (uri == null || uri.host.isEmpty) return url;
+  if (uri.scheme == 'https' && uri.path == _apiPath && !uri.hasQuery) {
+    return uri.hasPort ? '${uri.host}:${uri.port}' : uri.host;
+  }
+  return url;
+}
+
 /// Opens a dialog to view/edit the server this app talks to. Returns
 /// `true` iff a new URL was saved (callers that need a post-save side
 /// effect - Task 10's Settings screen logs the user out - check this).
@@ -33,7 +64,7 @@ class _ConnectionDialogState extends ConsumerState<ConnectionDialog> {
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController(text: ref.read(baseUrlProvider));
+    _controller = TextEditingController(text: serverInputFromUrl(ref.read(baseUrlProvider)));
   }
 
   @override
@@ -50,9 +81,9 @@ class _ConnectionDialogState extends ConsumerState<ConnectionDialog> {
   }
 
   Future<void> _onTestAndSave() async {
-    final url = _controller.text.trim();
+    final url = serverUrlFromInput(_controller.text);
     if (url.isEmpty) {
-      setState(() => _error = 'Enter a server URL.');
+      setState(() => _error = 'Enter a server address.');
       return;
     }
     setState(() {
@@ -72,7 +103,7 @@ class _ConnectionDialogState extends ConsumerState<ConnectionDialog> {
   }
 
   Future<void> _onSaveAnyway() async {
-    final url = _controller.text.trim();
+    final url = serverUrlFromInput(_controller.text);
     if (url.isEmpty) return;
     await _persist(url);
   }
@@ -81,21 +112,35 @@ class _ConnectionDialogState extends ConsumerState<ConnectionDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Server connection'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            key: const Key('connection-url-field'),
-            controller: _controller,
-            decoration: const InputDecoration(labelText: 'Server URL'),
-            autofocus: true,
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+      content: SizedBox(
+        width: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              key: const Key('connection-url-field'),
+              controller: _controller,
+              decoration: InputDecoration(
+                labelText: 'Server address',
+                hintText: 'stc.example.com',
+                // Shown only while no scheme has been typed, so a pasted
+                // "http://..." never reads as "https://http://...".
+                prefixText: _controller.text.contains('://') ? null : 'https://',
+                helperText: 'Just the domain, nothing before or after it.',
+              ),
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              autofocus: true,
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _checking ? null : _onTestAndSave(),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ],
           ],
-        ],
+        ),
       ),
       actions: [
         TextButton(

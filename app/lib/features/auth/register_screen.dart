@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/remote/api_exception.dart';
 import '../../data/repositories/auth_repository.dart';
-import '../connection/connection_dialog.dart';
+import 'auth_shell.dart';
 
 class RegisterScreen extends ConsumerStatefulWidget {
   const RegisterScreen({super.key});
@@ -43,71 +43,56 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final isLoading = authState.isLoading;
     final error = authState.hasError ? authState.error : null;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Create account'),
-        actions: [
-          IconButton(
-            key: const Key('register-connection-gear-button'),
-            icon: const Icon(Icons.settings_outlined),
-            tooltip: 'Server connection',
-            onPressed: () => showConnectionDialog(context, ref),
-          ),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              key: const Key('register-username-field'),
-              controller: _usernameController,
-              decoration: const InputDecoration(labelText: 'Username'),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              key: const Key('register-password-field'),
-              controller: _passwordController,
-              decoration: const InputDecoration(labelText: 'Password (min 8 characters)'),
-              obscureText: true,
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              key: const Key('register-email-field'),
-              controller: _emailController,
-              decoration: const InputDecoration(labelText: 'Email (optional, for password reset)'),
-            ),
-            const SizedBox(height: 24),
-            if (error != null) ...[
-              Text(
-                error is ApiException ? error.message : 'Something went wrong.',
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-              const SizedBox(height: 16),
-            ],
-            FilledButton(
-              key: const Key('register-submit-button'),
-              onPressed: (!_canSubmit || isLoading) ? null : _submit,
-              child: isLoading
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Create account'),
-            ),
-            TextButton(
-              key: const Key('register-login-link'),
-              onPressed: () => context.go('/login'),
-              child: const Text('Already have an account? Log in'),
-            ),
-          ],
+    return AuthShell(
+      title: 'Create account',
+      gearKey: const Key('register-connection-gear-button'),
+      footerKey: const Key('register-connection-footer'),
+      children: [
+        TextField(
+          key: const Key('register-username-field'),
+          controller: _usernameController,
+          decoration: const InputDecoration(labelText: 'Username'),
+          onChanged: (_) => setState(() {}),
         ),
-      ),
+        const SizedBox(height: 16),
+        TextField(
+          key: const Key('register-password-field'),
+          controller: _passwordController,
+          decoration: const InputDecoration(labelText: 'Password (min 8 characters)'),
+          obscureText: true,
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 16),
+        TextField(
+          key: const Key('register-email-field'),
+          controller: _emailController,
+          decoration: const InputDecoration(labelText: 'Email (optional, for password reset)'),
+        ),
+        const SizedBox(height: 24),
+        if (error != null) ...[
+          Text(
+            error is ApiException ? error.message : 'Something went wrong.',
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+          const SizedBox(height: 16),
+        ],
+        FilledButton(
+          key: const Key('register-submit-button'),
+          onPressed: (!_canSubmit || isLoading) ? null : _submit,
+          child: isLoading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Text('Create account'),
+        ),
+        TextButton(
+          key: const Key('register-login-link'),
+          onPressed: () => context.go('/login'),
+          child: const Text('Already have an account? Log in'),
+        ),
+      ],
     );
   }
 }

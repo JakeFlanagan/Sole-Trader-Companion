@@ -61,6 +61,8 @@ void main() {
     await tester.pumpWidget(wrap(const RegisterScreen(), api: api, storage: storage));
     await tester.pumpAndSettle();
 
+    // The gear sits under the card, below the fold on a short screen.
+    await tester.ensureVisible(find.byKey(const Key('register-connection-gear-button')));
     await tester.tap(find.byKey(const Key('register-connection-gear-button')));
     await tester.pumpAndSettle();
 

@@ -158,7 +158,9 @@ ThemeData buildThemeFromPalette(AppPalette palette) {
       style: FilledButton.styleFrom(
         backgroundColor: palette.accent,
         foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(vertical: 14),
+        // Horizontal padding too: with vertical only, a button that isn't
+        // stretched to full width (a dialog's Test & Save) hugs its label.
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       ),
     ),

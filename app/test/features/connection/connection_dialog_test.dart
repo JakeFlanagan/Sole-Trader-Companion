@@ -48,10 +48,11 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
 
     // Re-opening pre-fills from baseUrlProvider, proving the provider (not
-    // just storage) was updated by the save above.
+    // just storage) was updated by the save above. Shown as just the
+    // domain, since https:// and /api/v1 are filled in around it.
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.text('https://new.example.com/api/v1'), findsOneWidget);
+    expect(find.text('new.example.com'), findsOneWidget);
   });
 
   testWidgets('an unreachable URL shows an error and offers Save anyway', (tester) async {
@@ -84,7 +85,7 @@ void main() {
     await tester.tap(find.byKey(const Key('connection-test-save-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Enter a server URL.'), findsOneWidget);
+    expect(find.text('Enter a server address.'), findsOneWidget);
     expect(storage.saved, isNull);
   });
 
@@ -100,5 +101,49 @@ void main() {
 
     expect(storage.saved, isNull);
     expect(find.byType(AlertDialog), findsNothing);
+  });
+
+  testWidgets('a bare domain is saved as a full https URL ending in /api/v1', (tester) async {
+    final storage = FakeServerConfigStorage();
+    await tester.pumpWidget(wrap(storage, (_) async => true));
+
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('connection-url-field')), 'stc.example.com');
+    await tester.tap(find.byKey(const Key('connection-test-save-button')));
+    await tester.pumpAndSettle();
+
+    expect(storage.saved, 'https://stc.example.com/api/v1');
+  });
+
+  group('serverUrlFromInput', () {
+    test('adds https:// and /api/v1 around a bare domain', () {
+      expect(serverUrlFromInput(' stc.example.com/ '), 'https://stc.example.com/api/v1');
+      expect(serverUrlFromInput('stc.example.com:8443'), 'https://stc.example.com:8443/api/v1');
+    });
+
+    test('keeps a full URL that was pasted in whole', () {
+      expect(serverUrlFromInput('https://stc.example.com/api/v1'), 'https://stc.example.com/api/v1');
+    });
+
+    test('keeps an explicit http scheme for local testing', () {
+      expect(serverUrlFromInput('http://localhost:5000'), 'http://localhost:5000/api/v1');
+    });
+
+    test('is empty for empty input', () {
+      expect(serverUrlFromInput('   '), '');
+    });
+  });
+
+  group('serverInputFromUrl', () {
+    test('shows just the host for the usual https + /api/v1 shape', () {
+      expect(serverInputFromUrl('https://db.sole-traders.uk/api/v1'), 'db.sole-traders.uk');
+      expect(serverInputFromUrl('https://stc.example.com:8443/api/v1'), 'stc.example.com:8443');
+    });
+
+    test('shows anything unusual in full', () {
+      expect(serverInputFromUrl('http://localhost:5000/api/v1'), 'http://localhost:5000/api/v1');
+      expect(serverInputFromUrl('https://stc.example.com/custom'), 'https://stc.example.com/custom');
+    });
   });
 }

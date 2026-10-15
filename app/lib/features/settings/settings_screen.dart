@@ -62,7 +62,7 @@ class SettingsScreen extends ConsumerWidget {
               key: const Key('settings-connection-tile'),
               leading: const Icon(Icons.dns_outlined),
               title: const Text('Server connection'),
-              subtitle: Text(baseUrl),
+              subtitle: Text(serverInputFromUrl(baseUrl)),
               trailing: TextButton(
                 key: const Key('settings-connection-edit-button'),
                 onPressed: () => _editConnection(context, ref),

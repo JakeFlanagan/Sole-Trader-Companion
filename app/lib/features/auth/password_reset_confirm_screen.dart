@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/remote/api_exception.dart';
 import '../../data/repositories/auth_repository.dart';
 
+import 'auth_shell.dart';
+
 class PasswordResetConfirmScreen extends ConsumerStatefulWidget {
   const PasswordResetConfirmScreen({super.key, required this.token});
 
@@ -45,37 +47,30 @@ class _PasswordResetConfirmScreenState extends ConsumerState<PasswordResetConfir
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Choose a new password')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (_succeeded)
-              const Text('Password updated. You can now log in with your new password.')
-            else ...[
-              TextField(
-                key: const Key('reset-confirm-password-field'),
-                controller: _passwordController,
-                decoration: const InputDecoration(labelText: 'New password (min 8 characters)'),
-                obscureText: true,
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: 24),
-              if (_errorMessage != null)
-                Text(_errorMessage!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-              const SizedBox(height: 16),
-              FilledButton(
-                key: const Key('reset-confirm-submit-button'),
-                onPressed: (_passwordController.text.isEmpty || _isSubmitting) ? null : _submit,
-                child: const Text('Update password'),
-              ),
-            ],
-          ],
-        ),
-      ),
+    return AuthShell(
+      title: 'Choose a new password',
+      children: [
+        if (_succeeded)
+          const Text('Password updated. You can now log in with your new password.')
+        else ...[
+          TextField(
+            key: const Key('reset-confirm-password-field'),
+            controller: _passwordController,
+            decoration: const InputDecoration(labelText: 'New password (min 8 characters)'),
+            obscureText: true,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 24),
+          if (_errorMessage != null)
+            Text(_errorMessage!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          const SizedBox(height: 16),
+          FilledButton(
+            key: const Key('reset-confirm-submit-button'),
+            onPressed: (_passwordController.text.isEmpty || _isSubmitting) ? null : _submit,
+            child: const Text('Update password'),
+          ),
+        ],
+      ],
     );
   }
 }
