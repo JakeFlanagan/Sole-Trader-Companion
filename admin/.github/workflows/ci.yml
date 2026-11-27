@@ -82,4 +82,4 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            API_BASE_URL=https://trading.jakeflanagan.co.uk/api/v1
+            API_BASE_URL=https://db.sole-traders.uk/api/v1
