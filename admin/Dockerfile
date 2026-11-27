@@ -41,7 +41,7 @@ COPY . .
 # api_config.dart reads it with String.fromEnvironment, which the compiler
 # resolves - the connection dialog can still point a running console
 # elsewhere, but this is the default it starts from.
-ARG API_BASE_URL=https://db.sole-traders.uk/api/v1
+ARG API_BASE_URL=https://trading.jakeflanagan.co.uk/api/v1
 
 # --no-web-resources-cdn bundles CanvasKit into the image instead of
 # fetching it from gstatic at run time. This console has no OPFS and no
