@@ -43,7 +43,7 @@ COPY . .
 # api_config.dart reads it with String.fromEnvironment, which is resolved
 # by the compiler, not at runtime. The connection dialog can still point a
 # running app somewhere else; this is only the default it starts from.
-ARG API_BASE_URL=https://trading.jakeflanagan.co.uk/api/v1
+ARG API_BASE_URL=https://db.sole-traders.uk/api/v1
 
 # --no-web-resources-cdn bundles CanvasKit locally instead of pulling it
 # from gstatic. Required, because the COEP header nginx sets for drift
