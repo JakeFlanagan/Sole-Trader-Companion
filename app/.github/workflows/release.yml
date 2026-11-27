@@ -15,7 +15,7 @@ env:
   FLUTTER_VERSION: 3.44.8
   # Which API these builds talk to. Compiled in, exactly as the web build
   # does it - see the Dockerfile's ARG and lib/data/remote/api_config.dart.
-  API_BASE_URL: https://db.sole-traders.uk/api/v1
+  API_BASE_URL: https://trading.jakeflanagan.co.uk/api/v1
 
 jobs:
   android:
@@ -145,4 +145,4 @@ jobs:
             have a differently-signed build installed you will need to
             uninstall it first.
 
-            Both talk to `https://db.sole-traders.uk/api/v1`.
+            Both talk to `https://trading.jakeflanagan.co.uk/api/v1`.
