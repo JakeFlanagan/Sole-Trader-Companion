@@ -1,0 +1,148 @@
+name: Release
+
+# Tag-driven: push a v-tag and the binaries appear on the release for it.
+# workflow_dispatch as well, so a build can be produced without minting a
+# version, which is what you want when you just need something to sideload.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: 3.44.8
+  # Which API these builds talk to. Compiled in, exactly as the web build
+  # does it - see the Dockerfile's ARG and lib/data/remote/api_config.dart.
+  API_BASE_URL: https://db.sole-traders.uk/api/v1
+
+jobs:
+  android:
+    name: APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+      - run: flutter pub get
+
+      # One universal APK rather than --split-per-abi. Three files named
+      # after ABIs is a worse experience for someone who just wants to
+      # install the thing, and the size difference does not matter here.
+      #
+      # Signed with the debug key, because android/app/build.gradle.kts has
+      # no release signingConfig. That is fine for sideloading and is why
+      # this workflow needs no secrets, but it does mean these APKs cannot
+      # go to Play, and installing one over a differently-signed build
+      # requires an uninstall first.
+      - run: flutter build apk --release --dart-define=API_BASE_URL=$API_BASE_URL
+
+      - run: mv build/app/outputs/flutter-apk/app-release.apk STC.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: STC.apk
+          if-no-files-found: error
+
+  linux:
+    name: AppImage
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # libsecret and jsoncpp are flutter_secure_storage's Linux backend;
+      # without them the build fails at link time rather than at runtime.
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config \
+            libgtk-3-dev liblzma-dev libsecret-1-dev libjsoncpp-dev \
+            libstdc++-12-dev fuse
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+      - run: flutter pub get
+      - run: flutter build linux --release --dart-define=API_BASE_URL=$API_BASE_URL
+
+      - name: Assemble the AppDir
+        run: |
+          set -eux
+          BUNDLE=build/linux/x64/release/bundle
+          mkdir -p AppDir/usr/bin
+          cp -r "$BUNDLE"/. AppDir/usr/bin/
+
+          # The icon has to sit at the AppDir root under the same name the
+          # .desktop file's Icon= gives, or appimagetool refuses to build.
+          cp web/icons/Icon-512.png AppDir/stc.png
+
+          cat > AppDir/stc.desktop <<'DESKTOP'
+          [Desktop Entry]
+          Type=Application
+          Name=STC
+          Comment=Track second-hand stock, costs and margins
+          Exec=stc_frontend_flutter
+          Icon=stc
+          Categories=Office;Finance;
+          Terminal=false
+          DESKTOP
+
+          # AppRun has to cd into the bundle first: the Flutter runner looks
+          # for data/ and lib/ relative to the working directory, not to the
+          # executable, and silently fails to find its assets otherwise.
+          cat > AppDir/AppRun <<'APPRUN'
+          #!/bin/sh
+          HERE="$(dirname "$(readlink -f "$0")")"
+          cd "$HERE/usr/bin"
+          exec ./stc_frontend_flutter "$@"
+          APPRUN
+          chmod +x AppDir/AppRun
+
+      - name: Build the AppImage
+        run: |
+          set -eux
+          wget -q https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
+          # No FUSE on a GitHub runner, so appimagetool has to unpack itself
+          # rather than mount.
+          APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool-x86_64.AppImage AppDir STC-x86_64.AppImage
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appimage
+          path: STC-x86_64.AppImage
+          if-no-files-found: error
+
+  release:
+    name: Publish
+    needs: [android, linux]
+    runs-on: ubuntu-latest
+    # Only a tag makes a release. A manual run still produces both artefacts,
+    # downloadable from the run itself, without publishing anything.
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: ls -lh
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            STC.apk
+            STC-x86_64.AppImage
+          generate_release_notes: true
+          body: |
+            Sideload builds. Neither is signed with a distribution key:
+            the APK carries Android's debug signature, so if you already
+            have a differently-signed build installed you will need to
+            uninstall it first.
+
+            Both talk to `https://db.sole-traders.uk/api/v1`.
