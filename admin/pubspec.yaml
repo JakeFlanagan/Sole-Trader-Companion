@@ -1,0 +1,66 @@
+name: stc_admin_flutter
+description: "Administrator console for the STC backend - accounts, sessions, lockouts and stored data."
+# Never published to pub.dev.
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  # Same versions as STC-Frontend-Flutter, deliberately: the auth
+  # interceptor, token storage and JWT decoding in this app are the same
+  # code solving the same problem, and having them drift onto different
+  # majors of dio or riverpod is how a fix lands in one app and not the
+  # other.
+  flutter_riverpod: ^3.3.2
+  dio: ^5.10.0
+  go_router: ^17.3.0
+  flutter_secure_storage: ^10.3.1
+  # Renders assets/brand/stc-mark.svg in the app bar. Same mark, same file,
+  # as the user-facing app: one SVG feeds both the web icons and the in-app
+  # logo rather than a second copy in Dart drifting away from the first.
+  flutter_svg: ^2.2.1
+
+# Deliberately NOT here, unlike the user-facing app: drift, drift_flutter,
+# path_provider and file_picker. This console holds no local database and
+# caches nothing to disk - every screen reads live from the API. That is
+# not an omission to fix later. An admin looking at a stale user list
+# would disable the wrong account, and a local copy of everybody's account
+# data on an operator's laptop is a liability with no upside.
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/brand/
+
+  # Roboto bundled deliberately, not for looks. Flutter's default under
+  # CanvasKit is Roboto, and when it is not bundled the engine downloads it
+  # from fonts.gstatic.com on page load - so every user's browser called
+  # Google before this was here. Found by putting the CSP in report-only
+  # and reading the connect-src violations.
+  #
+  # Cut as static instances from the upstream variable font (wght pinned,
+  # wdth=100) rather than shipping the variable font, because Material asks
+  # for discrete FontWeights and variable-axis mapping is inconsistent on
+  # CanvasKit. Licence in fonts/OFL.txt.
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: fonts/Roboto-Regular.ttf
+          weight: 400
+        - asset: fonts/Roboto-Medium.ttf
+          weight: 500
+        - asset: fonts/Roboto-Bold.ttf
+          weight: 700
