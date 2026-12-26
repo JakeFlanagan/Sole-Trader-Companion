@@ -2,7 +2,7 @@
 
 The administrator console for the STC backend: accounts, sessions,
 lockouts, and what is on disk. A separate Flutter web app from
-`STC-Frontend-Flutter`, served on its own hostname, talking to the same
+`app/`, served on its own hostname, talking to the same
 `/api/v1` backend.
 
 ## Why it is a separate app
@@ -46,7 +46,7 @@ files it left behind.
 
 The backend does, not this app. Every `/api/v1/admin/*` route requires an
 access token whose `role` claim is `admin` and answers 403 otherwise (see
-`blueprints/admin.py` in STC-Backend-Flask). This console reads the same
+`backend/blueprints/admin.py`). This console reads the same
 claim locally to decide what to *show* - which is a convenience, not a
 control: the token is not signature-verified here, so editing your own
 stored one to say `admin` gets you a console full of buttons that all

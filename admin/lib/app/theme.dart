@@ -5,7 +5,7 @@ import 'palette.dart';
 /// Every color a widget might need that Material 3's [ColorScheme] has no
 /// slot for: muted text tiers, a hover surface, and the status colors with
 /// their translucent `-dim` shades used for badge fills. Identical to
-/// STC-Frontend-Flutter's, so the console and the app it administers are
+/// `app/`'s, so the console and the app it administers are
 /// visibly the same product.
 /// Fetch via [appColorsOf], not `Theme.of(context).extension<AppColors>()!`
 /// directly - plenty of widget tests host screens in a bare `MaterialApp`

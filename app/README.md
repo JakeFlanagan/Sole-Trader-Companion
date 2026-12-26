@@ -2,22 +2,18 @@
 
 Flutter client for Sole-Trader Companion (STC), targeting **mobile
 (Android + iOS), web, and desktop** from one codebase. Talks to
-[`stc-backend-flask`](../stc-backend-flask) over its JSON API
-(`docs/API.md` in that repo) and is **offline-first**: the app stays
+[backend](../backend) over its JSON API and is **offline-first**: the app stays
 fully usable without connectivity, edits queue locally in a Drift
 (SQLite) database, and sync to the backend when back online, including
 conflict detection when the same record was edited from two devices
 while both were offline.
-
-See [`docs/superpowers/specs/2026-07-10-flutter-frontend-design.md`](docs/superpowers/specs/2026-07-10-flutter-frontend-design.md)
-for the full architecture (layering, sync engine, feature list).
 
 ## Prerequisites
 
 - **Flutter SDK** (stable channel; Dart `^3.12.2` - see `pubspec.yaml`).
   Install via [flutter.dev](https://docs.flutter.dev/get-started/install)
   or a version manager (`fvm`).
-- A running `stc-backend-flask` instance (see that repo's README) -
+- A running backend (see [its README](../backend/README.md)) -
   defaults to `http://localhost:5000/api/v1`.
 - Platform toolchains for whichever target you build:
   - **Android:** Android Studio + an SDK/emulator, or a physical device

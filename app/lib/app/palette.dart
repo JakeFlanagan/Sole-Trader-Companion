@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// Full-palette theme. Light matches `stc-old-frontend/static/js/theme.js`'s
 /// "Cream" preset field-for-field; Dark is sourced from the website's own
-/// dark theme (`STC-Website-Next`'s `dark-*` Tailwind tokens) rather than
+/// dark theme (`website/`'s `dark-*` Tailwind tokens) rather than
 /// the old app's "Blue"/"Dracula" presets, so the accent and surface colors
 /// match across frontend and website.
 class AppPalette {

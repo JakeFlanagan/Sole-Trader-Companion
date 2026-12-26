@@ -6,9 +6,7 @@ sales across Vinted, eBay, and other platforms. Pure JSON API under
 (the dev web SPA, the desktop AppImage, the future Android app) talks to
 this over HTTP.
 
-**Frontend developers:** see [`docs/API.md`](docs/API.md) for the full
-endpoint reference (every route, request/response shape, auth
-requirements).
+The routes are in [`blueprints/`](blueprints), one file per area.
 
 ## Prerequisites
 

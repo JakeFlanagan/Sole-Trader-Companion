@@ -2,7 +2,7 @@
 # third-party base image, pinned to a version AND its published checksum,
 # so the toolchain is exactly the one the tests ran on and cannot change
 # without this file changing. Same reasoning, same pin, as
-# STC-Frontend-Flutter's Dockerfile - keep the two in step.
+# app/Dockerfile - keep the two in step.
 #
 # To upgrade: pick a version, then read its sha256 out of
 # https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json
