@@ -9,7 +9,7 @@ things up by tax year.
   <img src="docs/stock.webp" width="49%" alt="Stock list">
 </p>
 
-**Looking for something to use? Try [STC-Lite](https://github.com/JakeFlanagan/STC-Lite).** It's the
+**Looking for something to use? Try [Trading-Companion-Lite](https://github.com/JakeFlanagan/Trading-Companion-Lite).** It's the
 smaller single-user version I use now, and it opens the same database files.
 
 This is the original, with accounts, an offline-first app and an admin console. It's finished and
